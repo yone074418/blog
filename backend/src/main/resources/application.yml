@@ -6,7 +6,7 @@ spring:
     name: blog-backend
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${BLOG_DB_URL:jdbc:mysql://localhost:3306/blog?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false}
+    url: ${BLOG_DB_URL:jdbc:mysql://localhost:3306/blog?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
     username: ${BLOG_DB_USERNAME:root}
     password: ${BLOG_DB_PASSWORD:root}
     hikari:
@@ -31,3 +31,8 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
   packages-to-scan: com.example.blog.controller
+
+blog:
+  jwt:
+    secret: ${BLOG_JWT_SECRET:blog-jwt-secret-key-must-be-at-least-32-bytes}
+    expiration-millis: ${BLOG_JWT_EXPIRATION_MILLIS:86400000}
