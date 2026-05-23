@@ -4,6 +4,7 @@ import com.example.blog.common.result.Result;
 import com.example.blog.service.UserService;
 import com.example.blog.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +21,8 @@ public class UserController {
         this.userService = userService;
     }
 
-    @Operation(summary = "获取当前登录用户", description = "需要在 Authorization 请求头中携带 Bearer Token")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "获取当前登录用户", description = "需要登录，返回用户基础信息和角色标识列表")
     @GetMapping("/me")
     public Result<UserVO> me() {
         return Result.success(userService.getCurrentUser());

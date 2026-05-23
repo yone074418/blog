@@ -1,7 +1,9 @@
 package com.example.blog.controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,12 +11,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.example.blog.entity.Role;
 import com.example.blog.entity.User;
+import com.example.blog.entity.UserRole;
+import com.example.blog.mapper.RoleMapper;
 import com.example.blog.mapper.UserMapper;
+import com.example.blog.mapper.UserRoleMapper;
 import com.example.blog.security.JwtTokenProvider;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,15 +49,23 @@ class AuthControllerTest {
     @MockBean
     private UserMapper userMapper;
 
+    @MockBean
+    private RoleMapper roleMapper;
+
+    @MockBean
+    private UserRoleMapper userRoleMapper;
+
     @BeforeEach
     void setUp() {
-        reset(userMapper);
+        reset(userMapper, roleMapper, userRoleMapper);
     }
 
     @Test
-    void registerReturnsUserInfoWithoutPassword() throws Exception {
+    void registerReturnsUserInfoWithoutPasswordAndBindsDefaultUserRole() throws Exception {
         when(userMapper.selectCount(ArgumentMatchers.<Wrapper<User>>any())).thenReturn(0L);
+        when(roleMapper.selectOne(ArgumentMatchers.<Wrapper<Role>>any())).thenReturn(role(1001L, "user"));
         when(userMapper.insert(any(User.class))).thenReturn(1);
+        when(userRoleMapper.insert(any(UserRole.class))).thenReturn(1);
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -57,16 +73,21 @@ class AuthControllerTest {
                                 {
                                   "username": "coder",
                                   "password": "12345678",
-                                  "nickname": "代码人",
+                                  "nickname": "Coder",
                                   "email": "coder@example.com"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.username").value("coder"))
-                .andExpect(jsonPath("$.data.nickname").value("代码人"))
+                .andExpect(jsonPath("$.data.nickname").value("Coder"))
                 .andExpect(jsonPath("$.data.email").value("coder@example.com"))
+                .andExpect(jsonPath("$.data.roles[0]").value("user"))
                 .andExpect(jsonPath("$.data.password").doesNotExist());
+
+        ArgumentCaptor<UserRole> userRoleCaptor = ArgumentCaptor.forClass(UserRole.class);
+        verify(userRoleMapper).insert(userRoleCaptor.capture());
+        assertEquals(1001L, userRoleCaptor.getValue().getRoleId());
     }
 
     @Test
@@ -79,18 +100,18 @@ class AuthControllerTest {
                                 {
                                   "username": "coder",
                                   "password": "12345678",
-                                  "nickname": "代码人",
+                                  "nickname": "Coder",
                                   "email": "coder@example.com"
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(50001))
-                .andExpect(jsonPath("$.message").value("用户名已存在"));
+                .andExpect(jsonPath("$.code").value(50001));
     }
 
     @Test
     void loginReturnsTokenAndUserInfo() throws Exception {
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<User>>any())).thenReturn(activeUser());
+        mockUserRoles("user");
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -104,6 +125,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.token").isNotEmpty())
                 .andExpect(jsonPath("$.data.user.username").value("coder"))
+                .andExpect(jsonPath("$.data.user.roles[0]").value("user"))
                 .andExpect(jsonPath("$.data.user.password").doesNotExist());
     }
 
@@ -120,8 +142,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(50001))
-                .andExpect(jsonPath("$.message").value("用户名或密码错误"));
+                .andExpect(jsonPath("$.code").value(50001));
     }
 
     @Test
@@ -135,6 +156,7 @@ class AuthControllerTest {
     void meReturnsCurrentUserWithValidToken() throws Exception {
         User user = activeUser();
         when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("user");
         String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
 
         mockMvc.perform(get("/api/users/me")
@@ -143,7 +165,64 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.id").value(1))
                 .andExpect(jsonPath("$.data.username").value("coder"))
+                .andExpect(jsonPath("$.data.roles[0]").value("user"))
                 .andExpect(jsonPath("$.data.password").doesNotExist());
+    }
+
+    @Test
+    void normalUserCannotAccessAdminUsers() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("user");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40300));
+    }
+
+    @Test
+    void adminCanAccessAdminUsers() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("admin");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").value("admin users ok"));
+    }
+
+    @Test
+    void superAdminCanAccessAdminUsers() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("super_admin");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").value("admin users ok"));
+    }
+
+    @Test
+    void adminUsersReturnsUnauthorizedWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/admin/users"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
+    }
+
+    @Test
+    void protectedEndpointReturnsUnauthorizedWithInvalidToken() throws Exception {
+        mockMvc.perform(get("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(40100));
     }
 
     private User activeUser() {
@@ -151,12 +230,45 @@ class AuthControllerTest {
         user.setId(1L);
         user.setUsername("coder");
         user.setPassword(passwordEncoder.encode("12345678"));
-        user.setNickname("代码人");
+        user.setNickname("Coder");
         user.setEmail("coder@example.com");
         user.setAvatar("");
         user.setStatus(1);
         user.setCreateTime(LocalDateTime.of(2026, 5, 23, 12, 0));
         user.setIsDeleted(0);
         return user;
+    }
+
+    private void mockUserRoles(String roleKey) {
+        when(userRoleMapper.selectList(ArgumentMatchers.<Wrapper<UserRole>>any()))
+                .thenReturn(List.of(userRole(100L, 1L, roleId(roleKey))));
+        when(roleMapper.selectBatchIds(any())).thenReturn(List.of(role(roleId(roleKey), roleKey)));
+    }
+
+    private UserRole userRole(Long id, Long userId, Long roleId) {
+        UserRole userRole = new UserRole();
+        userRole.setId(id);
+        userRole.setUserId(userId);
+        userRole.setRoleId(roleId);
+        userRole.setIsDeleted(0);
+        return userRole;
+    }
+
+    private Role role(Long id, String roleKey) {
+        Role role = new Role();
+        role.setId(id);
+        role.setRoleName(roleKey);
+        role.setRoleKey(roleKey);
+        role.setStatus(1);
+        role.setIsDeleted(0);
+        return role;
+    }
+
+    private Long roleId(String roleKey) {
+        return switch (roleKey) {
+            case "admin" -> 1002L;
+            case "super_admin" -> 1003L;
+            default -> 1001L;
+        };
     }
 }

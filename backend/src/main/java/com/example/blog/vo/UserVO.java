@@ -2,6 +2,7 @@ package com.example.blog.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Schema(description = "用户基础信息")
 public class UserVO {
@@ -23,6 +24,9 @@ public class UserVO {
 
     @Schema(description = "状态：0禁用，1正常", example = "1")
     private Integer status;
+
+    @Schema(description = "角色标识列表", example = "[\"user\"]")
+    private List<String> roles;
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
@@ -73,6 +77,14 @@ public class UserVO {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public List<String> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(List<String> roles) {
+        this.roles = roles;
     }
 
     public LocalDateTime getCreateTime() {

@@ -4,6 +4,9 @@ import com.example.blog.common.constant.CommonConstants;
 import com.example.blog.common.constant.SecurityConstants;
 import com.example.blog.common.result.Result;
 import com.example.blog.common.result.ResultCode;
+import com.example.blog.entity.User;
+import com.example.blog.mapper.UserMapper;
+import com.example.blog.service.RoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,7 +16,6 @@ import java.io.IOException;
 import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -22,12 +24,22 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final int USER_STATUS_NORMAL = 1;
+
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+    private final UserMapper userMapper;
+    private final RoleService roleService;
 
-    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, ObjectMapper objectMapper) {
+    public JwtAuthenticationFilter(
+            JwtTokenProvider jwtTokenProvider,
+            ObjectMapper objectMapper,
+            UserMapper userMapper,
+            RoleService roleService) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.objectMapper = objectMapper;
+        this.userMapper = userMapper;
+        this.roleService = roleService;
     }
 
     @Override
@@ -39,18 +51,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        // 携带了 Bearer Token 但校验失败时，直接返回统一未登录响应。
         if (!jwtTokenProvider.validateToken(token)) {
             writeUnauthorized(response);
             return;
         }
 
-        // 写入 SecurityContext 后，业务层可通过当前认证信息获取用户 ID。
-        LoginUser loginUser = new LoginUser(jwtTokenProvider.getUserId(token), jwtTokenProvider.getUsername(token));
+        Long userId = jwtTokenProvider.getUserId(token);
+        User user = userMapper.selectById(userId);
+        if (user == null || !Integer.valueOf(USER_STATUS_NORMAL).equals(user.getStatus())) {
+            writeUnauthorized(response);
+            return;
+        }
+
+        List<String> roles = roleService.getRoleKeysByUserId(userId);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                loginUser,
+                new LoginUser(userId, user.getUsername(), roles),
                 null,
-                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                roleService.getAuthoritiesByUserId(userId));
         SecurityContextHolder.getContext().setAuthentication(authentication);
         filterChain.doFilter(request, response);
     }
