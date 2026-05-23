@@ -48,6 +48,7 @@
 │  │  └─ aspect             # 切面
 │  └─ src/main/resources
 │     ├─ application.yml
+│     ├─ db/init.sql
 │     ├─ mapper
 │     └─ static
 ├─ PRD.md                   # 产品需求文档
@@ -139,6 +140,47 @@ BLOG_DB_PASSWORD
 ```
 
 默认占位值在 `backend/src/main/resources/application.yml` 中，后续正式联调 MySQL 时建议通过环境变量覆盖。
+
+## 数据库初始化
+
+初始化 SQL 位于：
+
+```text
+backend/src/main/resources/db/init.sql
+```
+
+该脚本会在 MySQL 中创建 `blog` 数据库，并初始化 MVP 阶段需要的用户、角色、权限、文章、分类、标签、评论、点赞和收藏相关表。
+
+在本地 MySQL 8.x 中执行：
+
+```powershell
+mysql -u root -p < backend/src/main/resources/db/init.sql
+```
+
+如果已经进入 MySQL 命令行，也可以执行：
+
+```sql
+SOURCE backend/src/main/resources/db/init.sql;
+```
+
+检查数据库和表是否创建成功：
+
+```sql
+SHOW DATABASES LIKE 'blog';
+USE blog;
+SHOW TABLES;
+SELECT role_key, role_name FROM sys_role;
+SELECT category_name FROM blog_category;
+SELECT tag_name FROM blog_tag;
+```
+
+默认数据库连接指向 `blog`，并保留环境变量覆盖能力：
+
+```yaml
+BLOG_DB_URL
+BLOG_DB_USERNAME
+BLOG_DB_PASSWORD
+```
 
 ## 测试
 

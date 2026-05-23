@@ -7,7 +7,7 @@ public class BusinessException extends RuntimeException {
     private final int code;
 
     public BusinessException(String message) {
-        this(ResultCode.BAD_REQUEST.getCode(), message);
+        this(ResultCode.BUSINESS_ERROR.getCode(), message);
     }
 
     public BusinessException(ResultCode resultCode) {
