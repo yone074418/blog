@@ -7,8 +7,10 @@ import com.example.blog.service.UserService;
 import com.example.blog.vo.UserLoginVO;
 import com.example.blog.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,7 +29,7 @@ public class AuthController {
         this.userService = userService;
     }
 
-    @Operation(summary = "用户注册", description = "创建新用户，密码使用 BCrypt 加密保存")
+    @Operation(summary = "用户注册", description = "创建新用户，密码使用 BCrypt 加密保存，并默认绑定普通用户角色")
     @PostMapping("/register")
     public Result<UserVO> register(@Valid @RequestBody UserRegisterRequest request) {
         return Result.success(userService.register(request));
@@ -37,5 +39,13 @@ public class AuthController {
     @PostMapping("/login")
     public Result<UserLoginVO> login(@Valid @RequestBody UserLoginRequest request) {
         return Result.success(userService.login(request));
+    }
+
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "用户退出登录", description = "JWT 无状态退出，前端需要删除本地保存的 Token")
+    @PostMapping("/logout")
+    public Result<String> logout() {
+        SecurityContextHolder.clearContext();
+        return Result.success("退出登录成功");
     }
 }

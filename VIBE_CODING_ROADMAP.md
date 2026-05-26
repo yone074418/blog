@@ -174,7 +174,7 @@ git add backend/src/main/resources
 git commit -m "chore: add database schema"
 ```
 
-## 5. 第 3 步：统一返回、异常处理、参数校验
+## 5. 第 3 步：统一返回、异常处理、参数校验（完成）
 
 ### 目标
 
@@ -203,7 +203,7 @@ git add backend/src/main/java
 git commit -m "feat: add common response and exception handling"
 ```
 
-## 6. 第 4 步：用户注册登录和 JWT 认证
+## 6. 第 4 步：用户注册登录和 JWT （完成）
 
 ### 目标
 
@@ -252,7 +252,7 @@ git add backend/src/main/java
 git commit -m "feat: add user auth with jwt"
 ```
 
-## 7. 第 5 步：角色权限基础能力
+## 7. 第 5 步：角色权限基础能力（完成）
 
 ### 目标
 
@@ -286,7 +286,7 @@ git add backend/src/main/java
 git commit -m "feat: add role based access control"
 ```
 
-## 8. 第 6 步：分类和标签接口
+## 8. 第 6 步：分类和标签接口(已完成)
 
 ### 目标
 
@@ -330,7 +330,7 @@ git add backend/src/main/java
 git commit -m "feat: add category and tag management"
 ```
 
-## 9. 第 7 步：文章草稿、发布、列表、详情
+## 9. 第 7 步：文章草稿、发布、列表、详情(已完成)
 
 ### 目标
 

@@ -5,10 +5,13 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.blog.common.constant.CommonConstants;
 import com.example.blog.dto.UserLoginRequest;
+import com.example.blog.dto.UserPasswordUpdateRequest;
+import com.example.blog.dto.UserProfileUpdateRequest;
 import com.example.blog.dto.UserRegisterRequest;
 import com.example.blog.entity.User;
 import com.example.blog.exception.BusinessException;
 import com.example.blog.mapper.UserMapper;
+import com.example.blog.security.CurrentUserContext;
 import com.example.blog.security.JwtTokenProvider;
 import com.example.blog.security.LoginUser;
 import com.example.blog.service.RoleService;
@@ -17,8 +20,6 @@ import com.example.blog.vo.UserLoginVO;
 import com.example.blog.vo.UserVO;
 import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -31,11 +32,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RoleService roleService;
+    private final CurrentUserContext currentUserContext;
 
-    public UserServiceImpl(PasswordEncoder passwordEncoder, JwtTokenProvider jwtTokenProvider, RoleService roleService) {
+    public UserServiceImpl(
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider jwtTokenProvider,
+            RoleService roleService,
+            CurrentUserContext currentUserContext) {
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.roleService = roleService;
+        this.currentUserContext = currentUserContext;
     }
 
     @Override
@@ -48,6 +55,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         user.setId(IdWorker.getId());
         user.setUsername(request.getUsername());
+        // 密码只保存 BCrypt 密文，任何接口都不返回 password 字段。
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setNickname(StringUtils.hasText(request.getNickname()) ? request.getNickname() : request.getUsername());
         user.setEmail(request.getEmail());
@@ -78,19 +86,47 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public UserVO getCurrentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !(authentication.getPrincipal() instanceof LoginUser loginUser)) {
-            throw new BusinessException("用户未登录");
+        LoginUser loginUser = currentUserContext.requireLoginUser();
+        User user = getAvailableUser(loginUser.getUserId());
+        return toUserVO(user, roleService.getRoleKeysByUserId(user.getId()));
+    }
+
+    @Override
+    public UserVO updateCurrentUser(UserProfileUpdateRequest request) {
+        LoginUser loginUser = currentUserContext.requireLoginUser();
+        User user = getAvailableUser(loginUser.getUserId());
+        user.setNickname(request.getNickname());
+        user.setEmail(request.getEmail());
+        user.setAvatar(request.getAvatar());
+        user.setBio(request.getBio());
+        user.setUpdateTime(LocalDateTime.now());
+        baseMapper.updateById(user);
+        return toUserVO(user, roleService.getRoleKeysByUserId(user.getId()));
+    }
+
+    @Override
+    public void updateCurrentUserPassword(UserPasswordUpdateRequest request) {
+        LoginUser loginUser = currentUserContext.requireLoginUser();
+        User user = getAvailableUser(loginUser.getUserId());
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BusinessException("原密码错误");
         }
 
-        User user = baseMapper.selectById(loginUser.getUserId());
+        // 新密码只保存 BCrypt 密文，不回显给前端。
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdateTime(LocalDateTime.now());
+        baseMapper.updateById(user);
+    }
+
+    private User getAvailableUser(Long userId) {
+        User user = baseMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException("用户不存在");
         }
         if (!Integer.valueOf(USER_STATUS_NORMAL).equals(user.getStatus())) {
             throw new BusinessException("用户已被禁用");
         }
-        return toUserVO(user, roleService.getRoleKeysByUserId(user.getId()));
+        return user;
     }
 
     private boolean existsByUsername(String username) {

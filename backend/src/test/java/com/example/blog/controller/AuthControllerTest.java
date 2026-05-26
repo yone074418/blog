@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -223,6 +224,100 @@ class AuthControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(40100));
+    }
+
+    @Test
+    void logoutReturnsSuccessWithValidToken() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("user");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").value("退出登录成功"));
+    }
+
+    @Test
+    void updateCurrentUserProfileReturnsUpdatedUserInfo() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        when(userMapper.updateById(any(User.class))).thenReturn(1);
+        mockUserRoles("user");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(put("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nickname": "New Coder",
+                                  "email": "new-coder@example.com",
+                                  "avatar": "https://example.com/avatar.png",
+                                  "bio": "Java developer"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.nickname").value("New Coder"))
+                .andExpect(jsonPath("$.data.email").value("new-coder@example.com"))
+                .andExpect(jsonPath("$.data.avatar").value("https://example.com/avatar.png"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateById(userCaptor.capture());
+        assertEquals("New Coder", userCaptor.getValue().getNickname());
+    }
+
+    @Test
+    void updatePasswordEncodesNewPassword() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        when(userMapper.updateById(any(User.class))).thenReturn(1);
+        mockUserRoles("user");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(put("/api/users/me/password")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "oldPassword": "12345678",
+                                  "newPassword": "newPassword123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").value("密码修改成功"));
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateById(userCaptor.capture());
+        String encodedPassword = userCaptor.getValue().getPassword();
+        org.junit.jupiter.api.Assertions.assertNotEquals("newPassword123", encodedPassword);
+        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("newPassword123", encodedPassword));
+    }
+
+    @Test
+    void updatePasswordFailsWhenOldPasswordWrong() throws Exception {
+        User user = activeUser();
+        when(userMapper.selectById(1L)).thenReturn(user);
+        mockUserRoles("user");
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
+
+        mockMvc.perform(put("/api/users/me/password")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "oldPassword": "wrong-password",
+                                  "newPassword": "newPassword123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(50001))
+                .andExpect(jsonPath("$.message").value("原密码错误"));
     }
 
     private User activeUser() {
