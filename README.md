@@ -61,21 +61,115 @@
 
 ## 当前已完成
 
-- 创建 `backend` 后端 Maven 项目。
-- 创建 `com.example.blog` 标准包结构。
-- 创建 Spring Boot 启动类。
-- 接入 Spring Web、Validation、Security、MyBatis Plus、MySQL、JWT、SpringDoc OpenAPI 等基础依赖。
-- 创建 `application.yml`，包含服务端口、应用名称、MySQL 数据源占位、MyBatis Plus 和 SpringDoc 基础配置。
-- 实现统一响应结构：
-  - `Result`
-  - `ResultCode`
-- 实现全局异常处理：
-  - 业务异常
-  - 参数校验异常
-  - 未知系统异常
-- 创建健康检查接口：
-  - `GET /api/health`
-- 添加基础测试，验证统一响应和健康检查接口。
+- 后端 Maven 项目与 `com.example.blog` 标准包结构。
+- 统一响应结构 `Result<T>`、分页响应 `PageResult<T>` 和统一错误码。
+- `BusinessException` 与 `GlobalExceptionHandler` 全局异常处理。
+- Spring Security + JWT 登录认证。
+- 用户注册、登录、当前用户信息和个人资料维护。
+- 文章草稿、预览、发布、编辑、删除、我的文章、公开文章列表和公开文章详情。
+- 分类、标签管理与公开查询。
+- 评论发布、删除、公开评论列表和后台评论管理。
+- 文章点赞、取消点赞、收藏、取消收藏和我的收藏列表。
+- 后台角色权限、分类、标签、文章、评论等管理接口基础能力。
+- SpringDoc OpenAPI 文档。
+- Web 层与基础单元测试。
+
+## 核心接口
+
+接口统一返回：
+
+```json
+{
+  "code": 200,
+  "message": "操作成功",
+  "data": {}
+}
+```
+
+需要登录的接口请在请求头中携带：
+
+```http
+Authorization: Bearer <token>
+```
+
+### 认证
+
+```http
+POST /api/auth/register
+POST /api/auth/login
+GET  /api/users/me
+PUT  /api/users/me
+PUT  /api/users/me/password
+```
+
+### 文章
+
+```http
+POST   /api/articles/drafts
+POST   /api/articles/preview
+POST   /api/articles/{id}/publish
+PUT    /api/articles/{id}
+DELETE /api/articles/{id}
+GET    /api/users/me/articles
+GET    /api/articles
+GET    /api/articles/{id}
+```
+
+公开文章列表和详情只返回 `status = 1` 且 `is_deleted = 0` 的文章。
+
+### 评论
+
+```http
+GET    /api/articles/{articleId}/comments
+POST   /api/articles/{articleId}/comments
+DELETE /api/comments/{id}
+```
+
+### 点赞与收藏
+
+```http
+POST   /api/articles/{articleId}/like
+DELETE /api/articles/{articleId}/like
+POST   /api/articles/{articleId}/favorite
+DELETE /api/articles/{articleId}/favorite
+GET    /api/users/me/favorites?pageNum=1&pageSize=10
+```
+
+点赞和收藏接口需要登录，且只能操作已发布、未删除的文章。
+
+幂等规则：
+
+- 重复点赞不会新增重复记录，也不会重复增加 `like_count`。
+- 未点赞时取消点赞直接返回成功，`like_count` 不会小于 0。
+- 重复收藏不会新增重复记录，也不会重复增加 `favorite_count`。
+- 未收藏时取消收藏直接返回成功，`favorite_count` 不会小于 0。
+
+计数维护：
+
+- 首次点赞或恢复点赞后，`blog_article.like_count + 1`。
+- 取消有效点赞后，`blog_article.like_count - 1`，最低为 0。
+- 首次收藏或恢复收藏后，`blog_article.favorite_count + 1`。
+- 取消有效收藏后，`blog_article.favorite_count - 1`，最低为 0。
+
+如果调用点赞或收藏时返回：
+
+```json
+{
+  "code": 50001,
+  "message": "文章不存在或未发布",
+  "data": null
+}
+```
+
+请确认文章满足：
+
+```sql
+SELECT id, title, status, is_deleted
+FROM blog_article
+WHERE id = ?;
+```
+
+其中 `status = 1` 且 `is_deleted = 0`。
 
 ## 启动后端
 
@@ -192,17 +286,16 @@ mvn test
 
 当前测试覆盖：
 
-- 统一响应结构是否符合约定。
-- 健康检查接口是否可匿名访问并返回标准响应。
+- 统一响应结构和分页响应。
+- 全局异常处理。
+- 健康检查接口。
+- 用户注册、登录和 JWT 认证。
+- 文章草稿、预览、发布、列表、详情、编辑和删除。
+- 分类、标签接口。
+- 评论接口。
+- 点赞、取消点赞、收藏、取消收藏和我的收藏列表。
+- 后台角色权限相关接口。
 
 ## 下一步开发建议
 
-建议下一步先完成用户认证基础闭环：
-
-1. 创建用户、角色、权限相关数据库表初始化脚本。
-2. 实现用户注册接口。
-3. 实现用户登录接口。
-4. 接入 JWT 签发与解析。
-5. 接入 Spring Security JWT 过滤器。
-6. 实现当前登录用户信息接口。
-7. 建立接口权限校验基础模型。
+建议下一步进入前后端联调准备，或继续补齐后台文章管理、操作日志、审核、搜索和消息通知等后续能力。

@@ -42,6 +42,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/test/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/users/me/favorites").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/articles/*/like", "/api/articles/*/favorite").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/articles/*/like", "/api/articles/*/favorite").authenticated()
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception
