@@ -1,0 +1,839 @@
+{
+  "info": {
+    "name": "Blog MVP API",
+    "description": "多用户技术博客系统 MVP 后端接口联调集合。默认 baseUrl 为 http://localhost:8080。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "rootToken",
+      "value": ""
+    },
+    {
+      "key": "articleId",
+      "value": "7001"
+    },
+    {
+      "key": "commentId",
+      "value": "8001"
+    },
+    {
+      "key": "categoryId",
+      "value": "5001"
+    },
+    {
+      "key": "tagId",
+      "value": "6001"
+    },
+    {
+      "key": "userId",
+      "value": "9001"
+    },
+    {
+      "key": "roleId",
+      "value": "1002"
+    }
+  ],
+  "item": [
+    {
+      "name": "认证",
+      "item": [
+        {
+          "name": "用户注册",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"new_user\",\n  \"password\": \"12345678\",\n  \"nickname\": \"新用户\",\n  \"email\": \"new_user@example.com\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "公开接口；注册普通用户。"
+          }
+        },
+        {
+          "name": "普通用户登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('userToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user01\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "公开接口；成功后写入 userToken。"
+          }
+        },
+        {
+          "name": "管理员登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('adminToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin01\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "公开接口；成功后写入 adminToken。"
+          }
+        },
+        {
+          "name": "超级管理员登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('rootToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"root\",\n  \"password\": \"12345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "公开接口；成功后写入 rootToken。"
+          }
+        },
+        {
+          "name": "退出登录",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "需要登录；前端同时清理本地 Token。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "用户",
+      "item": [
+        {
+          "name": "获取当前用户",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/me",
+            "description": "需要登录；使用 userToken。"
+          }
+        },
+        {
+          "name": "修改当前用户资料",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"普通测试用户\",\n  \"email\": \"user01@example.com\",\n  \"avatar\": \"\",\n  \"bio\": \"前端联调账号\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/me",
+            "description": "需要登录；修改昵称、邮箱、头像和简介。"
+          }
+        },
+        {
+          "name": "修改当前用户密码",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"12345678\",\n  \"newPassword\": \"12345678\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/me/password",
+            "description": "需要登录；示例保持密码不变，避免影响后续联调。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "文章",
+      "item": [
+        {
+          "name": "前台文章列表",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/articles?pageNum=1&pageSize=10&keyword=Spring&categoryId={{categoryId}}&tagId={{tagId}}",
+            "description": "公开接口；只返回已发布文章。"
+          }
+        },
+        {
+          "name": "前台文章详情",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/articles/{{articleId}}",
+            "description": "公开接口；访问后浏览数增加。"
+          }
+        },
+        {
+          "name": "保存草稿",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"联调草稿标题\",\n  \"summary\": \"联调草稿摘要\",\n  \"content\": \"# 联调草稿内容\",\n  \"coverImage\": \"\",\n  \"categoryId\": {{categoryId}},\n  \"tagIds\": [{{tagId}}],\n  \"commentStatus\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/articles/drafts",
+            "description": "需要登录；使用 userToken。"
+          }
+        },
+        {
+          "name": "预览文章",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"联调预览标题\",\n  \"summary\": \"联调预览摘要\",\n  \"content\": \"# Markdown 内容\",\n  \"coverImage\": \"\",\n  \"categoryId\": {{categoryId}},\n  \"tagIds\": [{{tagId}}],\n  \"commentStatus\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/articles/preview",
+            "description": "需要登录；不保存数据。"
+          }
+        },
+        {
+          "name": "编辑文章",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"联调文章标题\",\n  \"summary\": \"联调文章摘要\",\n  \"content\": \"# 联调文章内容\",\n  \"coverImage\": \"\",\n  \"categoryId\": {{categoryId}},\n  \"tagIds\": [{{tagId}}],\n  \"commentStatus\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/articles/{{articleId}}",
+            "description": "需要登录；作者或管理员可编辑。"
+          }
+        },
+        {
+          "name": "发布文章",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/publish",
+            "description": "需要登录；作者发布草稿。"
+          }
+        },
+        {
+          "name": "我的文章列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/me/articles?pageNum=1&pageSize=10",
+            "description": "需要登录；返回当前用户文章。"
+          }
+        },
+        {
+          "name": "删除文章",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}",
+            "description": "需要登录；作者或管理员可逻辑删除。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "评论",
+      "item": [
+        {
+          "name": "文章评论列表",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/comments?pageNum=1&pageSize=10",
+            "description": "公开接口；分页返回一级评论。"
+          }
+        },
+        {
+          "name": "发表评论",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"这是一条联调评论\"\n}"
+            },
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/comments",
+            "description": "需要登录；使用 userToken。"
+          }
+        },
+        {
+          "name": "删除评论",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}",
+            "description": "需要登录；评论作者、文章作者或管理员可删除。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "点赞收藏",
+      "item": [
+        {
+          "name": "点赞文章",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/like",
+            "description": "需要登录；幂等点赞。"
+          }
+        },
+        {
+          "name": "取消点赞",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/like",
+            "description": "需要登录；幂等取消点赞。"
+          }
+        },
+        {
+          "name": "收藏文章",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/favorite",
+            "description": "需要登录；幂等收藏。"
+          }
+        },
+        {
+          "name": "取消收藏",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/articles/{{articleId}}/favorite",
+            "description": "需要登录；幂等取消收藏。"
+          }
+        },
+        {
+          "name": "我的收藏列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/me/favorites?pageNum=1&pageSize=10",
+            "description": "需要登录；分页返回收藏文章。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "分类标签",
+      "item": [
+        {
+          "name": "前台分类列表",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories",
+            "description": "公开接口。"
+          }
+        },
+        {
+          "name": "前台分类详情",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+            "description": "公开接口。"
+          }
+        },
+        {
+          "name": "前台标签列表",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tags",
+            "description": "公开接口。"
+          }
+        },
+        {
+          "name": "前台标签详情",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tags/{{tagId}}",
+            "description": "公开接口。"
+          }
+        },
+        {
+          "name": "后台创建分类",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"联调分类\",\n  \"slug\": \"integration-category\",\n  \"description\": \"前端联调用分类\",\n  \"sortOrder\": 99,\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/categories",
+            "description": "需要管理员；使用 adminToken。"
+          }
+        },
+        {
+          "name": "后台创建标签",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tagName\": \"联调标签\",\n  \"slug\": \"integration-tag\",\n  \"description\": \"前端联调用标签\",\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/tags",
+            "description": "需要管理员；使用 adminToken。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "后台管理",
+      "item": [
+        {
+          "name": "后台首页统计",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/dashboard",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台用户列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users?pageNum=1&pageSize=10&username=user&nickname=&status=1",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台用户详情",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台修改用户状态",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/status",
+            "description": "需要管理员；普通管理员不能操作超级管理员。"
+          }
+        },
+        {
+          "name": "后台文章列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/articles?pageNum=1&pageSize=10&title=Spring&authorId=&categoryId=&status=1",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台下架文章",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/articles/{{articleId}}/offline",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台恢复文章",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/articles/{{articleId}}/restore",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台删除文章",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/articles/{{articleId}}",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台评论列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/comments?pageNum=1&pageSize=10&articleId={{articleId}}&userId=&status=1",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台删除评论",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/comments/{{commentId}}",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台分类列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/categories?pageNum=1&pageSize=10&keyword=Java&status=1",
+            "description": "需要管理员。"
+          }
+        },
+        {
+          "name": "后台标签列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/tags?pageNum=1&pageSize=10&keyword=JWT&status=1",
+            "description": "需要管理员。"
+          }
+        }
+      ]
+    },
+    {
+      "name": "角色权限",
+      "item": [
+        {
+          "name": "角色列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/roles",
+            "description": "需要管理员或超级管理员。"
+          }
+        },
+        {
+          "name": "权限列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/permissions",
+            "description": "需要管理员或超级管理员。"
+          }
+        },
+        {
+          "name": "修改用户角色",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rootToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleIds\": [1001]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}/roles",
+            "description": "仅超级管理员；使用 rootToken。"
+          }
+        },
+        {
+          "name": "修改角色权限",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rootToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionIds\": [3001, 3002, 3003]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/roles/{{roleId}}/permissions",
+            "description": "仅超级管理员；使用 rootToken。"
+          }
+        }
+      ]
+    }
+  ]
+}

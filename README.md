@@ -307,6 +307,12 @@ OpenAPI JSON 地址：
 http://localhost:8080/v3/api-docs
 ```
 
+前后端联调说明、测试账号和 Postman 集合位置见：
+
+```text
+docs/api/FRONTEND_INTEGRATION.md
+```
+
 ## 数据库配置
 
 当前数据库配置使用环境变量占位，便于本地和部署环境切换：

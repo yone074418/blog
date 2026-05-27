@@ -105,19 +105,22 @@ class CommentControllerTest {
     void anonymousCanListArticleCommentsAndInternalFieldsAreHidden() throws Exception {
         when(articleMapper.selectOne(ArgumentMatchers.<Wrapper<Article>>any()))
                 .thenReturn(article(7001L, 10L, 1, 2L));
-        when(commentMapper.selectList(ArgumentMatchers.<Wrapper<Comment>>any()))
-                .thenReturn(List.of(comment(8001L, 7001L, 1L, "第一条评论", 1)));
+        Page<Comment> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(comment(8001L, 7001L, 1L, "第一条评论", 1)));
+        when(commentMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<Comment>>any()))
+                .thenReturn(page);
         when(userMapper.selectById(1L)).thenReturn(user(1L, "alice"));
 
-        mockMvc.perform(get("/api/articles/7001/comments"))
+        mockMvc.perform(get("/api/articles/7001/comments?pageNum=1&pageSize=10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].id").value(8001))
-                .andExpect(jsonPath("$.data[0].content").value("第一条评论"))
-                .andExpect(jsonPath("$.data[0].userNickname").value("Nick1"))
-                .andExpect(jsonPath("$.data[0].userAvatar").value("/avatar/1.png"))
-                .andExpect(jsonPath("$.data[0].isDeleted").doesNotExist())
-                .andExpect(jsonPath("$.data[0].deleteTime").doesNotExist());
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].id").value(8001))
+                .andExpect(jsonPath("$.data.records[0].content").value("第一条评论"))
+                .andExpect(jsonPath("$.data.records[0].userNickname").value("Nick1"))
+                .andExpect(jsonPath("$.data.records[0].userAvatar").value("/avatar/1.png"))
+                .andExpect(jsonPath("$.data.records[0].isDeleted").doesNotExist())
+                .andExpect(jsonPath("$.data.records[0].deleteTime").doesNotExist());
     }
 
     @Test
@@ -273,12 +276,15 @@ class CommentControllerTest {
     void deletedCommentDoesNotAppearInPublicList() throws Exception {
         when(articleMapper.selectOne(ArgumentMatchers.<Wrapper<Article>>any()))
                 .thenReturn(article(7001L, 10L, 1, 0L));
-        when(commentMapper.selectList(ArgumentMatchers.<Wrapper<Comment>>any()))
-                .thenReturn(List.of());
+        Page<Comment> page = new Page<>(1, 10, 0);
+        page.setRecords(List.of());
+        when(commentMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<Comment>>any()))
+                .thenReturn(page);
 
         mockMvc.perform(get("/api/articles/7001/comments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").isEmpty());
+                .andExpect(jsonPath("$.data.total").value(0))
+                .andExpect(jsonPath("$.data.records").isEmpty());
     }
 
     @Test
@@ -313,16 +319,21 @@ class CommentControllerTest {
     }
 
     @Test
-    void publicCommentListUsesCommentMapper() throws Exception {
+    void publicCommentListUsesPagedCommentMapper() throws Exception {
         when(articleMapper.selectOne(ArgumentMatchers.<Wrapper<Article>>any()))
                 .thenReturn(article(7001L, 10L, 1, 0L));
-        when(commentMapper.selectList(ArgumentMatchers.<Wrapper<Comment>>any()))
-                .thenReturn(List.of());
+        Page<Comment> page = new Page<>(2, 5, 0);
+        page.setRecords(List.of());
+        when(commentMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<Comment>>any()))
+                .thenReturn(page);
 
-        mockMvc.perform(get("/api/articles/7001/comments"))
+        mockMvc.perform(get("/api/articles/7001/comments?pageNum=2&pageSize=5"))
                 .andExpect(status().isOk());
 
-        verify(commentMapper).selectList(ArgumentMatchers.<Wrapper<Comment>>any());
+        ArgumentCaptor<Page<Comment>> pageCaptor = ArgumentCaptor.forClass(Page.class);
+        verify(commentMapper).selectPage(pageCaptor.capture(), ArgumentMatchers.<Wrapper<Comment>>any());
+        assertEquals(2L, pageCaptor.getValue().getCurrent());
+        assertEquals(5L, pageCaptor.getValue().getSize());
     }
 
     @Test

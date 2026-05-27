@@ -1,17 +1,19 @@
 package com.example.blog.controller;
 
+import com.example.blog.common.result.PageResult;
 import com.example.blog.common.result.Result;
 import com.example.blog.dto.CommentCreateRequest;
+import com.example.blog.dto.PageQuery;
 import com.example.blog.service.CommentService;
 import com.example.blog.vo.CommentVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,10 +32,12 @@ public class CommentController {
         this.commentService = commentService;
     }
 
-    @Operation(summary = "前台评论列表", description = "公开接口；只返回已发布文章下未删除、状态正常的一级评论")
+    @Operation(summary = "前台评论列表", description = "公开接口；分页返回已发布文章下未删除、状态正常的一级评论")
     @GetMapping("/articles/{articleId}/comments")
-    public Result<List<CommentVO>> listArticleComments(@PathVariable Long articleId) {
-        return Result.success(commentService.listArticleComments(articleId));
+    public Result<PageResult<CommentVO>> listArticleComments(
+            @PathVariable Long articleId,
+            @Valid @ModelAttribute PageQuery query) {
+        return Result.success(commentService.listArticleComments(articleId, query));
     }
 
     @SecurityRequirement(name = "bearerAuth")

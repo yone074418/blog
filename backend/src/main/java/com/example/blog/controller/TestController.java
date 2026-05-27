@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/test")
 public class TestController {
 
-    @Operation(summary = "参数校验测试", description = "用于验证 Controller 层 @Valid 参数校验是否生效")
+    @Operation(summary = "参数校验测试", description = "公开接口；用于验证 Controller 层 @Valid 参数校验是否生效")
     @PostMapping("/validation")
     public Result<TestValidationRequest> validation(@Valid @RequestBody TestValidationRequest request) {
         return Result.success(request);

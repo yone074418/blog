@@ -19,8 +19,8 @@ public class OpenApiConfig {
                                 .scheme("bearer")
                                 .bearerFormat("JWT")))
                 .info(new Info()
-                        .title("Blog Backend API")
-                        .description("Multi-user technical blog backend API")
+                        .title("多用户技术博客系统后端接口")
+                        .description("MVP 后端接口文档，统一使用 Result<T> 响应；需要登录的接口使用 Authorization: Bearer <token>。")
                         .version("v1.0.0"));
     }
 }

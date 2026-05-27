@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class HealthController {
 
-    @Operation(summary = "健康检查")
+    @Operation(summary = "健康检查", description = "公开接口；用于确认后端服务是否正常启动")
     @GetMapping("/health")
     public Result<String> health() {
         return Result.success("ok");

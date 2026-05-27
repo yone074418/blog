@@ -232,6 +232,21 @@ ON DUPLICATE KEY UPDATE
     status = VALUES(status),
     update_time = CURRENT_TIMESTAMP;
 
+INSERT INTO sys_user (id, username, password, nickname, email, phone, avatar, bio, status, is_deleted)
+VALUES
+    (9001, 'user01', '$2a$10$KLvCjJ.9/iALkNS3sG48PO1qGmSLZHw.cHPLoaCuq5p2nvI4o1KYy', '普通测试用户', 'user01@example.com', NULL, '', '用于发文章、评论、点赞收藏的联调账号', 1, 0),
+    (9002, 'admin01', '$2a$10$KLvCjJ.9/iALkNS3sG48PO1qGmSLZHw.cHPLoaCuq5p2nvI4o1KYy', '后台管理员', 'admin01@example.com', NULL, '', '用于后台内容管理的联调账号', 1, 0),
+    (9003, 'root', '$2a$10$KLvCjJ.9/iALkNS3sG48PO1qGmSLZHw.cHPLoaCuq5p2nvI4o1KYy', '超级管理员', 'root@example.com', NULL, '', '用于角色权限管理的联调账号', 1, 0)
+ON DUPLICATE KEY UPDATE
+    password = VALUES(password),
+    nickname = VALUES(nickname),
+    email = VALUES(email),
+    avatar = VALUES(avatar),
+    bio = VALUES(bio),
+    status = VALUES(status),
+    is_deleted = VALUES(is_deleted),
+    update_time = CURRENT_TIMESTAMP;
+
 INSERT INTO sys_permission (id, permission_name, permission_key, permission_type, parent_id, path, method, sort_order, status)
 VALUES
     (2001, '用户注册', 'api:auth:register', 3, 0, '/api/auth/register', 'POST', 10, 1),
@@ -304,6 +319,16 @@ VALUES
 ON DUPLICATE KEY UPDATE
     role_id = VALUES(role_id),
     permission_id = VALUES(permission_id),
+    update_time = CURRENT_TIMESTAMP;
+
+INSERT INTO sys_user_role (id, user_id, role_id)
+VALUES
+    (9101, 9001, 1001),
+    (9102, 9002, 1002),
+    (9103, 9003, 1003)
+ON DUPLICATE KEY UPDATE
+    role_id = VALUES(role_id),
+    is_deleted = 0,
     update_time = CURRENT_TIMESTAMP;
 
 INSERT INTO blog_category (id, category_name, slug, description, sort_order, status)

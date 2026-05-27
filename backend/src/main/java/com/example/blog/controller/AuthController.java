@@ -29,20 +29,20 @@ public class AuthController {
         this.userService = userService;
     }
 
-    @Operation(summary = "用户注册", description = "创建新用户，密码使用 BCrypt 加密保存，并默认绑定普通用户角色")
+    @Operation(summary = "用户注册", description = "公开接口；创建新用户，密码使用 BCrypt 加密保存，并默认绑定普通用户角色")
     @PostMapping("/register")
     public Result<UserVO> register(@Valid @RequestBody UserRegisterRequest request) {
         return Result.success(userService.register(request));
     }
 
-    @Operation(summary = "用户登录", description = "校验用户名和密码，登录成功后返回 JWT Token")
+    @Operation(summary = "用户登录", description = "公开接口；校验用户名和密码，登录成功后返回 JWT Token")
     @PostMapping("/login")
     public Result<UserLoginVO> login(@Valid @RequestBody UserLoginRequest request) {
         return Result.success(userService.login(request));
     }
 
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(summary = "用户退出登录", description = "JWT 无状态退出，前端需要删除本地保存的 Token")
+    @Operation(summary = "用户退出登录", description = "需要登录；JWT 无状态退出，前端需要删除本地保存的 Token")
     @PostMapping("/logout")
     public Result<String> logout() {
         SecurityContextHolder.clearContext();

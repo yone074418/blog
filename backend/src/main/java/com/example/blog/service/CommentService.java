@@ -3,13 +3,13 @@ package com.example.blog.service;
 import com.example.blog.common.result.PageResult;
 import com.example.blog.dto.CommentCreateRequest;
 import com.example.blog.dto.CommentQueryRequest;
+import com.example.blog.dto.PageQuery;
 import com.example.blog.vo.AdminCommentVO;
 import com.example.blog.vo.CommentVO;
-import java.util.List;
 
 public interface CommentService {
 
-    List<CommentVO> listArticleComments(Long articleId);
+    PageResult<CommentVO> listArticleComments(Long articleId, PageQuery query);
 
     CommentVO createComment(Long articleId, CommentCreateRequest request);
 

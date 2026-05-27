@@ -37,6 +37,8 @@
 | 404 | 数据不存在 |
 | 409 | 数据冲突，例如用户名重复 |
 | 500 | 服务器异常 |
+| 40001 | 参数校验失败 |
+| 50001 | 业务处理失败 |
 
 ### 2.4 分页请求参数
 
@@ -54,7 +56,7 @@
   "code": 200,
   "message": "查询成功",
   "data": {
-    "list": [],
+    "records": [],
     "total": 0,
     "pageNum": 1,
     "pageSize": 10,
@@ -132,8 +134,7 @@ POST /api/auth/register
   "username": "zhangsan",
   "password": "123456",
   "nickname": "张三",
-  "email": "zhangsan@example.com",
-  "phone": "13800000000"
+  "email": "zhangsan@example.com"
 }
 ```
 
@@ -149,7 +150,7 @@ POST /api/auth/register
 
 规则：
 
-- 用户名、邮箱、手机号不能重复。
+- 用户名不能重复。
 - 密码必须使用 BCrypt 加密存储。
 - 注册成功后默认绑定 `user` 角色。
 - 注册成功后用户状态为正常。
@@ -166,12 +167,12 @@ POST /api/auth/login
 
 ```json
 {
-  "account": "zhangsan",
+  "username": "zhangsan",
   "password": "123456"
 }
 ```
 
-说明：`account` 支持用户名、邮箱或手机号。
+说明：当前已实现版本使用 `username` 登录。
 
 响应数据：
 
@@ -214,9 +215,7 @@ GET /api/users/me
   "username": "zhangsan",
   "nickname": "张三",
   "email": "zhangsan@example.com",
-  "phone": "13800000000",
   "avatar": "",
-  "bio": "",
   "roles": ["user"],
   "createTime": "2026-05-23 12:00:00"
 }
@@ -236,7 +235,6 @@ PUT /api/users/me
 {
   "nickname": "新的昵称",
   "email": "new@example.com",
-  "phone": "13900000000",
   "avatar": "https://example.com/avatar.png",
   "bio": "个人简介"
 }
@@ -245,7 +243,7 @@ PUT /api/users/me
 规则：
 
 - 不允许修改用户 ID、角色、状态、创建时间。
-- 邮箱、手机号如果填写，需要校验唯一性。
+- 当前已实现版本可修改昵称、邮箱、头像和个人简介。
 
 ### 3.6 修改密码
 
@@ -290,9 +288,8 @@ GET /api/articles
 | keyword | string | 否 | 搜索关键词，匹配标题、摘要、正文、作者昵称 |
 | categoryId | long | 否 | 分类 ID |
 | tagId | long | 否 | 标签 ID |
-| sort | string | 否 | 排序方式：latest、hot、like、comment |
 
-响应数据项：
+响应数据为 `PageResult<CommentVO>`，数据项：
 
 ```json
 {
@@ -495,9 +492,11 @@ GET /api/users/me/articles
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| status | int | 否 | 文章状态 |
 | pageNum | int | 否 | 当前页 |
 | pageSize | int | 否 | 每页数量 |
+| keyword | string | 否 | 标题或摘要关键字 |
+| categoryId | long | 否 | 分类 ID |
+| tagId | long | 否 | 标签 ID |
 
 说明：用于个人中心的我的文章、我的草稿。
 
@@ -565,8 +564,10 @@ GET /api/articles/{articleId}/comments
   "id": 1,
   "articleId": 1,
   "userId": 1,
-  "nickname": "张三",
-  "avatar": "",
+  "userNickname": "张三",
+  "userAvatar": "",
+  "parentId": 0,
+  "rootId": 0,
   "content": "评论内容",
   "createTime": "2026-05-23 12:00:00"
 }
@@ -685,7 +686,7 @@ GET /api/users/me/favorites
 
 ## 10. 后台管理接口
 
-后台接口统一要求 `admin` 或 `super_admin` 权限。角色权限管理仅允许 `super_admin`。
+后台接口统一要求 `admin` 或 `super_admin` 权限。角色和权限列表允许管理员查看，修改用户角色和修改角色权限仅允许 `super_admin`。
 
 ### 10.1 后台首页统计
 
@@ -720,7 +721,8 @@ GET /api/admin/users
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| keyword | string | 否 | 用户名、昵称、邮箱、手机号 |
+| username | string | 否 | 用户名，支持模糊查询 |
+| nickname | string | 否 | 昵称，支持模糊查询 |
 | status | int | 否 | 用户状态 |
 | pageNum | int | 否 | 当前页 |
 | pageSize | int | 否 | 每页数量 |
@@ -937,7 +939,7 @@ DELETE /api/admin/tags/{id}
 GET /api/admin/roles
 ```
 
-权限：超级管理员
+权限：管理员或超级管理员
 
 ### 10.21 权限列表
 
@@ -945,7 +947,7 @@ GET /api/admin/roles
 GET /api/admin/permissions
 ```
 
-权限：超级管理员
+权限：管理员或超级管理员
 
 ### 10.22 修改角色权限
 
@@ -1033,3 +1035,20 @@ PUT /api/admin/roles/{id}/permissions
 - 取消收藏时维护收藏记录和 `favorite_count - 1`。
 - 点赞、收藏建议在数据库层添加唯一约束：`article_id + user_id`。
 
+## 14. 第 11 步接口核对结果
+
+本节按当前已实现代码核对 MVP 接口，接口路径以代码为准。
+
+| 模块 | 核对结果 | 说明 |
+| --- | --- | --- |
+| 认证接口 | 已实现 | 注册、登录、退出登录均返回 `Result`。 |
+| 当前用户接口 | 已实现 | 获取当前用户、修改资料、修改密码均需要登录。 |
+| 文章接口 | 已实现 | 草稿、预览、发布、编辑、删除、我的文章、公开列表、公开详情均已实现。 |
+| 评论接口 | 已实现 | 公开评论列表已按 `Result<PageResult<CommentVO>>` 返回，发表和删除评论已实现。 |
+| 点赞收藏接口 | 已实现 | 点赞、取消点赞、收藏、取消收藏、我的收藏列表均已实现。 |
+| 分类接口 | 已实现 | 前台分类列表和详情、后台分类管理均已实现。 |
+| 标签接口 | 已实现 | 前台标签列表和详情、后台标签管理均已实现。 |
+| 后台管理接口 | 已实现 | Dashboard、用户、文章、评论、分类、标签管理接口均已实现。 |
+| 角色权限接口 | 已实现 | 角色列表、权限列表允许管理员查看；修改用户角色和角色权限仅超级管理员可操作。 |
+
+文档已按当前代码校准：登录字段使用 `username`，分页响应字段使用 `records`，用户资料接口不包含手机号修改，公开评论列表为分页接口。

@@ -7,6 +7,7 @@ import com.example.blog.common.constant.CommonConstants;
 import com.example.blog.common.result.PageResult;
 import com.example.blog.dto.CommentCreateRequest;
 import com.example.blog.dto.CommentQueryRequest;
+import com.example.blog.dto.PageQuery;
 import com.example.blog.entity.Article;
 import com.example.blog.entity.Comment;
 import com.example.blog.entity.User;
@@ -51,18 +52,23 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public List<CommentVO> listArticleComments(Long articleId) {
+    public PageResult<CommentVO> listArticleComments(Long articleId, PageQuery query) {
         ensurePublicArticleExists(articleId);
-        return commentMapper.selectList(new LambdaQueryWrapper<Comment>()
-                        .eq(Comment::getArticleId, articleId)
-                        .eq(Comment::getParentId, TOP_LEVEL_COMMENT_ID)
-                        .eq(Comment::getStatus, COMMENT_STATUS_NORMAL)
-                        .eq(Comment::getIsDeleted, CommonConstants.NOT_DELETED)
-                        .orderByAsc(Comment::getCreateTime)
-                        .orderByAsc(Comment::getId))
-                .stream()
-                .map(this::toCommentVO)
-                .toList();
+        Page<Comment> page = commentMapper.selectPage(
+                new Page<>(query.getPageNum(), query.getPageSize()),
+                new LambdaQueryWrapper<Comment>()
+                                .eq(Comment::getArticleId, articleId)
+                                .eq(Comment::getParentId, TOP_LEVEL_COMMENT_ID)
+                                .eq(Comment::getStatus, COMMENT_STATUS_NORMAL)
+                                .eq(Comment::getIsDeleted, CommonConstants.NOT_DELETED)
+                                .orderByAsc(Comment::getCreateTime)
+                                .orderByAsc(Comment::getId));
+        return PageResult.of(page.getRecords().stream()
+                        .map(this::toCommentVO)
+                        .toList(),
+                page.getTotal(),
+                page.getCurrent(),
+                page.getSize());
     }
 
     @Override
