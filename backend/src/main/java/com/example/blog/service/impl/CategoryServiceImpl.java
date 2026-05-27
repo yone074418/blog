@@ -2,7 +2,10 @@ package com.example.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.blog.common.constant.CommonConstants;
+import com.example.blog.common.result.PageResult;
+import com.example.blog.dto.AdminTaxonomyQueryRequest;
 import com.example.blog.dto.CategoryCreateRequest;
 import com.example.blog.dto.CategoryUpdateRequest;
 import com.example.blog.entity.Category;
@@ -14,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 public class CategoryServiceImpl implements CategoryService {
@@ -59,6 +63,31 @@ public class CategoryServiceImpl implements CategoryService {
                 .stream()
                 .map(this::toVO)
                 .toList();
+    }
+
+    @Override
+    public PageResult<CategoryVO> pageAdminCategories(AdminTaxonomyQueryRequest request) {
+        LambdaQueryWrapper<Category> wrapper = baseQuery();
+        if (StringUtils.hasText(request.getKeyword())) {
+            String keyword = request.getKeyword().trim();
+            wrapper.and(w -> w.like(Category::getCategoryName, keyword)
+                    .or()
+                    .like(Category::getSlug, keyword)
+                    .or()
+                    .like(Category::getDescription, keyword));
+        }
+        if (request.getStatus() != null) {
+            wrapper.eq(Category::getStatus, request.getStatus());
+        }
+        wrapper.orderByAsc(Category::getSortOrder)
+                .orderByAsc(Category::getCreateTime)
+                .orderByAsc(Category::getId);
+        Page<Category> page = categoryMapper.selectPage(
+                new Page<>(request.getPageNum(), request.getPageSize()), wrapper);
+        return PageResult.of(page.getRecords().stream().map(this::toVO).toList(),
+                page.getTotal(),
+                page.getCurrent(),
+                page.getSize());
     }
 
     @Override

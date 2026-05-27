@@ -1,6 +1,8 @@
 package com.example.blog.controller;
 
+import com.example.blog.common.result.PageResult;
 import com.example.blog.common.result.Result;
+import com.example.blog.dto.AdminTaxonomyQueryRequest;
 import com.example.blog.dto.CategoryCreateRequest;
 import com.example.blog.dto.CategoryUpdateRequest;
 import com.example.blog.service.CategoryService;
@@ -9,10 +11,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,8 +37,8 @@ public class AdminCategoryController {
     @Operation(summary = "后台分类列表", description = "需要管理员或超级管理员权限")
     @SecurityRequirement(name = "bearerAuth")
     @GetMapping
-    public Result<List<CategoryVO>> listCategories() {
-        return Result.success(categoryService.listAdminCategories());
+    public Result<PageResult<CategoryVO>> listCategories(@Valid @ModelAttribute AdminTaxonomyQueryRequest request) {
+        return Result.success(categoryService.pageAdminCategories(request));
     }
 
     @Operation(summary = "创建分类", description = "需要管理员或超级管理员权限")

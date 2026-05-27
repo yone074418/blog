@@ -70,7 +70,7 @@
 - 分类、标签管理与公开查询。
 - 评论发布、删除、公开评论列表和后台评论管理。
 - 文章点赞、取消点赞、收藏、取消收藏和我的收藏列表。
-- 后台角色权限、分类、标签、文章、评论等管理接口基础能力。
+- 后台首页统计、用户管理、文章管理、评论管理、分类标签分页筛选和角色权限管理。
 - SpringDoc OpenAPI 文档。
 - Web 层与基础单元测试。
 
@@ -170,6 +170,90 @@ WHERE id = ?;
 ```
 
 其中 `status = 1` 且 `is_deleted = 0`。
+
+### 后台管理
+
+后台接口统一以 `/api/admin` 开头，需要在请求头中携带管理员或超级管理员 JWT：
+
+```http
+Authorization: Bearer <token>
+```
+
+后台首页统计：
+
+```http
+GET /api/admin/dashboard
+```
+
+用户管理：
+
+```http
+GET /api/admin/users?pageNum=1&pageSize=10&username=coder&nickname=代码&status=1
+GET /api/admin/users/{id}
+PUT /api/admin/users/{id}/status
+PUT /api/admin/users/{id}/roles
+```
+
+`PUT /api/admin/users/{id}/status` 请求体示例：
+
+```json
+{
+  "status": 1
+}
+```
+
+`PUT /api/admin/users/{id}/roles` 请求体示例：
+
+```json
+{
+  "roleIds": [1001, 1002]
+}
+```
+
+文章管理：
+
+```http
+GET    /api/admin/articles?pageNum=1&pageSize=10&title=Spring&authorId=1&categoryId=5001&status=1
+PUT    /api/admin/articles/{id}/offline
+PUT    /api/admin/articles/{id}/restore
+DELETE /api/admin/articles/{id}
+```
+
+评论管理：
+
+```http
+GET    /api/admin/comments?pageNum=1&pageSize=10&articleId=7001&userId=1&status=1
+DELETE /api/admin/comments/{id}
+```
+
+分类和标签管理：
+
+```http
+GET    /api/admin/categories?pageNum=1&pageSize=10&keyword=Java&status=1
+POST   /api/admin/categories
+PUT    /api/admin/categories/{id}
+DELETE /api/admin/categories/{id}
+
+GET    /api/admin/tags?pageNum=1&pageSize=10&keyword=JWT&status=1
+POST   /api/admin/tags
+PUT    /api/admin/tags/{id}
+DELETE /api/admin/tags/{id}
+```
+
+角色权限：
+
+```http
+GET /api/admin/roles
+GET /api/admin/permissions
+PUT /api/admin/roles/{id}/permissions
+```
+
+权限边界：
+
+- `ADMIN` 和 `SUPER_ADMIN` 可以访问 `/api/admin/**` 下的后台查询和内容管理接口。
+- 修改用户角色、修改角色权限等高危操作仅允许 `SUPER_ADMIN` 调用。
+- 普通管理员不能修改超级管理员状态，避免低权限管理员禁用或影响最高权限账号。
+- 后台列表和详情响应不会返回 `password`、`isDeleted`、`deleteTime` 等内部字段。
 
 ## 启动后端
 
@@ -294,8 +378,8 @@ mvn test
 - 分类、标签接口。
 - 评论接口。
 - 点赞、取消点赞、收藏、取消收藏和我的收藏列表。
-- 后台角色权限相关接口。
+- 后台首页统计、用户管理、文章管理、评论管理、分类标签分页筛选和角色权限相关接口。
 
 ## 下一步开发建议
 
-建议下一步进入前后端联调准备，或继续补齐后台文章管理、操作日志、审核、搜索和消息通知等后续能力。
+建议下一步进入前后端联调准备，或继续扩展操作日志、审核、搜索和消息通知等后续能力。

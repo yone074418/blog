@@ -1,5 +1,7 @@
 package com.example.blog.service;
 
+import com.example.blog.common.result.PageResult;
+import com.example.blog.dto.AdminTaxonomyQueryRequest;
 import com.example.blog.dto.TagCreateRequest;
 import com.example.blog.dto.TagUpdateRequest;
 import com.example.blog.vo.TagVO;
@@ -12,6 +14,8 @@ public interface TagService {
     TagVO getPublicTag(Long id);
 
     List<TagVO> listAdminTags();
+
+    PageResult<TagVO> pageAdminTags(AdminTaxonomyQueryRequest request);
 
     TagVO createTag(TagCreateRequest request);
 

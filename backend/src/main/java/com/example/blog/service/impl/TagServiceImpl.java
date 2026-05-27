@@ -2,7 +2,10 @@ package com.example.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.blog.common.constant.CommonConstants;
+import com.example.blog.common.result.PageResult;
+import com.example.blog.dto.AdminTaxonomyQueryRequest;
 import com.example.blog.dto.TagCreateRequest;
 import com.example.blog.dto.TagUpdateRequest;
 import com.example.blog.entity.Tag;
@@ -14,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 public class TagServiceImpl implements TagService {
@@ -59,6 +63,30 @@ public class TagServiceImpl implements TagService {
                 .stream()
                 .map(this::toVO)
                 .toList();
+    }
+
+    @Override
+    public PageResult<TagVO> pageAdminTags(AdminTaxonomyQueryRequest request) {
+        LambdaQueryWrapper<Tag> wrapper = baseQuery();
+        if (StringUtils.hasText(request.getKeyword())) {
+            String keyword = request.getKeyword().trim();
+            wrapper.and(w -> w.like(Tag::getTagName, keyword)
+                    .or()
+                    .like(Tag::getSlug, keyword)
+                    .or()
+                    .like(Tag::getDescription, keyword));
+        }
+        if (request.getStatus() != null) {
+            wrapper.eq(Tag::getStatus, request.getStatus());
+        }
+        wrapper.orderByDesc(Tag::getArticleCount)
+                .orderByAsc(Tag::getCreateTime)
+                .orderByAsc(Tag::getId);
+        Page<Tag> page = tagMapper.selectPage(new Page<>(request.getPageNum(), request.getPageSize()), wrapper);
+        return PageResult.of(page.getRecords().stream().map(this::toVO).toList(),
+                page.getTotal(),
+                page.getCurrent(),
+                page.getSize());
     }
 
     @Override

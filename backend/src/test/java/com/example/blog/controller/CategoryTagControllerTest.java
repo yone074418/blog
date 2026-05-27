@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.blog.entity.Category;
 import com.example.blog.entity.Role;
 import com.example.blog.entity.Tag;
@@ -143,22 +144,26 @@ class CategoryTagControllerTest {
 
     @Test
     void adminAndSuperAdminCanAccessAdminLists() throws Exception {
-        when(categoryMapper.selectList(ArgumentMatchers.<Wrapper<Category>>any()))
-                .thenReturn(List.of(category(5001L, "Java", "java", 10, 1, 0)));
-        when(tagMapper.selectList(ArgumentMatchers.<Wrapper<Tag>>any()))
-                .thenReturn(List.of(tag(6001L, "JWT", "jwt", 0, 1, 0)));
+        Page<Category> categoryPage = new Page<>(1, 10, 1);
+        categoryPage.setRecords(List.of(category(5001L, "Java", "java", 10, 1, 0)));
+        Page<Tag> tagPage = new Page<>(1, 10, 1);
+        tagPage.setRecords(List.of(tag(6001L, "JWT", "jwt", 0, 1, 0)));
+        when(categoryMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<Category>>any()))
+                .thenReturn(categoryPage);
+        when(tagMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<Tag>>any()))
+                .thenReturn(tagPage);
 
         mockCurrentUserRole("admin");
         mockMvc.perform(get("/api/admin/categories")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].categoryName").value("Java"));
+                .andExpect(jsonPath("$.data.records[0].categoryName").value("Java"));
 
         mockCurrentUserRole("super_admin");
         mockMvc.perform(get("/api/admin/tags")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].tagName").value("JWT"));
+                .andExpect(jsonPath("$.data.records[0].tagName").value("JWT"));
     }
 
     @Test

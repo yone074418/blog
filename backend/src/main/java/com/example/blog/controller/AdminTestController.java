@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "后台测试接口")
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/admin/test")
 public class AdminTestController {
 
     @Operation(summary = "后台用户管理测试", description = "需要管理员或超级管理员角色")

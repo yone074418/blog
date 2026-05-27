@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.blog.entity.Role;
 import com.example.blog.entity.User;
 import com.example.blog.entity.UserRole;
@@ -187,28 +188,34 @@ class AuthControllerTest {
     void adminCanAccessAdminUsers() throws Exception {
         User user = activeUser();
         when(userMapper.selectById(1L)).thenReturn(user);
+        Page<User> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(user));
+        when(userMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<User>>any())).thenReturn(page);
         mockUserRoles("admin");
         String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
 
         mockMvc.perform(get("/api/admin/users")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data").value("admin users ok"));
+                .andExpect(jsonPath("$.data.total").value(1));
     }
 
     @Test
     void superAdminCanAccessAdminUsers() throws Exception {
         User user = activeUser();
         when(userMapper.selectById(1L)).thenReturn(user);
+        Page<User> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(user));
+        when(userMapper.selectPage(any(Page.class), ArgumentMatchers.<Wrapper<User>>any())).thenReturn(page);
         mockUserRoles("super_admin");
         String token = jwtTokenProvider.generateToken(user.getId(), user.getUsername());
 
         mockMvc.perform(get("/api/admin/users")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data").value("admin users ok"));
+                .andExpect(jsonPath("$.data.total").value(1));
     }
 
     @Test
