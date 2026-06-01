@@ -2,6 +2,7 @@ package com.example.blog.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -288,9 +289,7 @@ class ArticleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value("文章删除成功"));
 
-        ArgumentCaptor<Article> captor = ArgumentCaptor.forClass(Article.class);
-        verify(articleMapper, atLeastOnce()).updateById(captor.capture());
-        assertEquals(1, captor.getValue().getIsDeleted());
+        verify(articleMapper, atLeastOnce()).softDeleteById(eq(7001L), any(LocalDateTime.class));
     }
 
     @Test

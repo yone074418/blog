@@ -384,7 +384,7 @@ git add backend/src/main/java
 git commit -m "feat: add article publishing flow"
 ```
 
-## 10. 第 8 步：评论接口
+## 10. 第 8 步：评论接口(已完成)
 
 ### 目标
 
@@ -426,7 +426,7 @@ git add backend/src/main/java
 git commit -m "feat: add article comments"
 ```
 
-## 11. 第 9 步：点赞和收藏接口
+## 11. 第 9 步：点赞和收藏接口（已完成）
 
 ### 目标
 
@@ -464,7 +464,7 @@ git add backend/src/main/java
 git commit -m "feat: add article likes and favorites"
 ```
 
-## 12. 第 10 步：后台管理接口
+## 12. 第 10 步：后台管理接口(已完成)
 
 ### 目标
 
@@ -510,7 +510,7 @@ git add backend/src/main/java
 git commit -m "feat: add admin management APIs"
 ```
 
-## 13. 第 11 步：接口文档和联调整理
+## 13. 第 11 步：接口文档和联调整理（已完成）
 
 ### 目标
 

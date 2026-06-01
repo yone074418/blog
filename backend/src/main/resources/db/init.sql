@@ -358,3 +358,226 @@ ON DUPLICATE KEY UPDATE
     description = VALUES(description),
     status = VALUES(status),
     update_time = CURRENT_TIMESTAMP;
+
+INSERT INTO blog_article (
+    id, author_id, category_id, title, summary, content, cover_image,
+    status, is_top, comment_status, view_count, like_count, favorite_count, comment_count,
+    publish_time, create_time, update_time, is_deleted
+)
+VALUES
+    (
+        7001, 9002, 5002,
+        '从登录到发文：一个技术博客 MVP 的前后端联调清单',
+        '用一个最小可用博客系统串起登录、JWT、文章发布、评论、点赞、收藏和后台管理，适合做项目验收前的功能走查。',
+        '# 从登录到发文：一个技术博客 MVP 的前后端联调清单
+
+这篇文章用于项目初始化后的验收演示。你可以用游客身份打开首页和详情页，也可以用测试账号登录后继续做写作、评论、点赞和收藏。
+
+## 游客可以做什么
+
+- 浏览文章列表
+- 打开文章详情
+- 查看作者、分类、标签和统计数据
+
+## 登录用户可以做什么
+
+- 保存草稿
+- 发布文章
+- 评论文章
+- 点赞和取消点赞
+- 收藏和取消收藏
+
+## 管理员可以做什么
+
+管理员登录后可以进入后台，对用户、文章、评论、分类和标签进行管理。超级管理员还可以维护角色权限。
+
+```text
+user01 / 12345678
+admin01 / 12345678
+root / 12345678
+```
+
+如果这些路径都能走通，说明前后端的核心链路已经具备验收基础。',
+        '',
+        1, 1, 1, 168, 2, 1, 2,
+        '2026-06-01 09:10:00', '2026-06-01 09:00:00', '2026-06-01 09:10:00', 0
+    ),
+    (
+        7002, 9001, 5004,
+        'Vue 3 写文章页：草稿、预览和发布按钮应该怎样组织',
+        '写文章页面不只是一个 Markdown 编辑器，还需要清晰的表单状态、分类标签选择、草稿保存、预览和发布反馈。',
+        '# Vue 3 写文章页：草稿、预览和发布按钮应该怎样组织
+
+写文章页是博客系统里最核心的创作入口。一个舒服的写作流程通常包含这些步骤：
+
+1. 输入标题和摘要
+2. 选择分类和标签
+3. 编写 Markdown 内容
+4. 先保存草稿
+5. 预览内容
+6. 确认后发布
+
+## 为什么要先保存草稿
+
+草稿能降低用户的心理负担。用户不需要一次写完，也不需要担心误操作导致内容丢失。
+
+## 预览有什么用
+
+Markdown 的编辑态和阅读态并不完全一样。预览可以让用户在发布前检查标题层级、代码块、列表和引用是否符合预期。
+
+这篇初始化文章可以用来测试“我的文章”和“我的草稿”页面的展示逻辑。',
+        '',
+        1, 0, 1, 96, 1, 1, 1,
+        '2026-05-31 18:20:00', '2026-05-31 18:00:00', '2026-05-31 18:20:00', 0
+    ),
+    (
+        7003, 9002, 5005,
+        'JWT 接口鉴权：前端如何优雅处理 401 和 403',
+        '统一 Axios 请求实例后，401 跳登录、403 给出权限不足提示，能让用户在异常情况下也知道下一步该做什么。',
+        '# JWT 接口鉴权：前端如何优雅处理 401 和 403
+
+前端和后端联调时，鉴权失败是最常见的问题之一。
+
+## 401：未登录或登录过期
+
+当前端收到 401 时，应该清理本地 token，并跳转到登录页。如果当前路由需要登录，可以把原路径放到 redirect 参数里，登录成功后再回来。
+
+## 403：权限不足
+
+403 不代表没登录，而是当前用户没有权限。比如普通用户访问后台，或者管理员访问超级管理员的角色权限页面，都应该给出明确提示。
+
+## 请求封装建议
+
+- 从 Pinia 或 localStorage 读取 token
+- 自动追加 `Authorization: Bearer <token>`
+- 统一解析 `Result<T>`
+- 非 200 code 统一弹出中文错误信息
+
+这样可以让页面代码更专注于业务本身。',
+        '',
+        1, 0, 1, 121, 1, 0, 1,
+        '2026-05-30 10:35:00', '2026-05-30 10:10:00', '2026-05-30 10:35:00', 0
+    ),
+    (
+        7004, 9003, 5003,
+        '初始化数据为什么重要：让验收流程不再从空页面开始',
+        '一个项目如果没有初始文章、评论、点赞和收藏，很多功能看起来会像没完成。种子数据能让验收路径更直观。',
+        '# 初始化数据为什么重要：让验收流程不再从空页面开始
+
+空数据库适合做自动化测试，但不适合人工验收。人工验收需要能立刻看到：
+
+- 首页文章列表
+- 文章详情
+- 评论列表
+- 点赞和收藏数字
+- 后台管理表格数据
+
+## 好的初始化数据应该具备什么
+
+初始化数据要覆盖核心角色和核心业务对象，同时避免太复杂。
+
+本项目的初始化脚本包含：
+
+- 普通用户、管理员、超级管理员
+- 分类和标签
+- 已发布文章
+- 评论
+- 点赞
+- 收藏
+
+这样打开前端后，不需要先手工造数据，就可以直接走验收标准。',
+        '',
+        1, 0, 1, 88, 1, 1, 1,
+        '2026-05-29 15:45:00', '2026-05-29 15:20:00', '2026-05-29 15:45:00', 0
+    )
+ON DUPLICATE KEY UPDATE
+    author_id = VALUES(author_id),
+    category_id = VALUES(category_id),
+    title = VALUES(title),
+    summary = VALUES(summary),
+    content = VALUES(content),
+    cover_image = VALUES(cover_image),
+    status = VALUES(status),
+    is_top = VALUES(is_top),
+    comment_status = VALUES(comment_status),
+    view_count = VALUES(view_count),
+    like_count = VALUES(like_count),
+    favorite_count = VALUES(favorite_count),
+    comment_count = VALUES(comment_count),
+    publish_time = VALUES(publish_time),
+    create_time = VALUES(create_time),
+    update_time = VALUES(update_time),
+    is_deleted = VALUES(is_deleted);
+
+INSERT INTO blog_article_tag (id, article_id, tag_id)
+VALUES
+    (7101, 7001, 6002),
+    (7102, 7001, 6005),
+    (7103, 7001, 6006),
+    (7104, 7002, 6002),
+    (7105, 7002, 6003),
+    (7106, 7003, 6005),
+    (7107, 7003, 6006),
+    (7108, 7004, 6004)
+ON DUPLICATE KEY UPDATE
+    article_id = VALUES(article_id),
+    tag_id = VALUES(tag_id),
+    is_deleted = 0,
+    update_time = CURRENT_TIMESTAMP;
+
+INSERT INTO blog_comment (
+    id, article_id, user_id, parent_id, root_id, content, status,
+    create_time, update_time, is_deleted
+)
+VALUES
+    (8001, 7001, 9001, 0, 0, '这篇文章刚好可以拿来验收游客浏览、登录评论和互动按钮。', 1, '2026-06-01 09:30:00', '2026-06-01 09:30:00', 0),
+    (8002, 7001, 9003, 0, 0, '后台文章管理也能直接看到这些初始化内容，联调会顺很多。', 1, '2026-06-01 09:35:00', '2026-06-01 09:35:00', 0),
+    (8003, 7002, 9002, 0, 0, '草稿和发布路径是写文章页最容易漏测的地方。', 1, '2026-05-31 19:00:00', '2026-05-31 19:00:00', 0),
+    (8004, 7003, 9001, 0, 0, '401 和 403 分清楚之后，前端体验会稳定很多。', 1, '2026-05-30 11:00:00', '2026-05-30 11:00:00', 0),
+    (8005, 7004, 9002, 0, 0, '初始化数据能让验收人员一进页面就知道系统已经跑起来了。', 1, '2026-05-29 16:10:00', '2026-05-29 16:10:00', 0)
+ON DUPLICATE KEY UPDATE
+    article_id = VALUES(article_id),
+    user_id = VALUES(user_id),
+    parent_id = VALUES(parent_id),
+    root_id = VALUES(root_id),
+    content = VALUES(content),
+    status = VALUES(status),
+    create_time = VALUES(create_time),
+    update_time = VALUES(update_time),
+    is_deleted = VALUES(is_deleted);
+
+INSERT INTO blog_article_like (id, article_id, user_id, status, create_time, update_time, is_deleted)
+VALUES
+    (8101, 7001, 9001, 1, '2026-06-01 09:40:00', '2026-06-01 09:40:00', 0),
+    (8102, 7001, 9003, 1, '2026-06-01 09:42:00', '2026-06-01 09:42:00', 0),
+    (8103, 7002, 9002, 1, '2026-05-31 19:05:00', '2026-05-31 19:05:00', 0),
+    (8104, 7003, 9001, 1, '2026-05-30 11:05:00', '2026-05-30 11:05:00', 0),
+    (8105, 7004, 9002, 1, '2026-05-29 16:15:00', '2026-05-29 16:15:00', 0)
+ON DUPLICATE KEY UPDATE
+    status = VALUES(status),
+    update_time = VALUES(update_time),
+    delete_time = NULL,
+    is_deleted = VALUES(is_deleted);
+
+INSERT INTO blog_article_favorite (id, article_id, user_id, status, create_time, update_time, is_deleted)
+VALUES
+    (8201, 7001, 9001, 1, '2026-06-01 09:45:00', '2026-06-01 09:45:00', 0),
+    (8202, 7002, 9002, 1, '2026-05-31 19:10:00', '2026-05-31 19:10:00', 0),
+    (8203, 7004, 9001, 1, '2026-05-29 16:20:00', '2026-05-29 16:20:00', 0)
+ON DUPLICATE KEY UPDATE
+    status = VALUES(status),
+    update_time = VALUES(update_time),
+    delete_time = NULL,
+    is_deleted = VALUES(is_deleted);
+
+UPDATE blog_tag t
+SET article_count = (
+    SELECT COUNT(*)
+    FROM blog_article_tag at
+    INNER JOIN blog_article a ON a.id = at.article_id
+    WHERE at.tag_id = t.id
+      AND at.is_deleted = 0
+      AND a.is_deleted = 0
+      AND a.status = 1
+)
+WHERE t.id IN (6001, 6002, 6003, 6004, 6005, 6006);

@@ -89,10 +89,7 @@ public class AdminArticleServiceImpl implements AdminArticleService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteArticle(Long id) {
         Article article = findActiveArticle(id);
-        article.setIsDeleted(CommonConstants.DELETED);
-        article.setDeleteTime(LocalDateTime.now());
-        article.setUpdateTime(LocalDateTime.now());
-        articleMapper.updateById(article);
+        articleMapper.softDeleteById(article.getId(), LocalDateTime.now());
     }
 
     private Article findActiveArticle(Long id) {

@@ -173,10 +173,7 @@ public class ArticleServiceImpl implements ArticleService {
         LoginUser loginUser = currentUserContext.requireLoginUser();
         Article article = findArticleById(id);
         ensureCanDelete(article, loginUser);
-        article.setIsDeleted(CommonConstants.DELETED);
-        article.setDeleteTime(LocalDateTime.now());
-        article.setUpdateTime(LocalDateTime.now());
-        articleMapper.updateById(article);
+        articleMapper.softDeleteById(article.getId(), LocalDateTime.now());
     }
 
     @Override

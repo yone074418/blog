@@ -2,6 +2,7 @@ package com.example.blog.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -288,6 +289,8 @@ class AdminManagementControllerTest {
                         .header(HttpHeaders.AUTHORIZATION, bearer(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").value("文章删除成功"));
+
+        verify(articleMapper).softDeleteById(eq(7001L), any(LocalDateTime.class));
     }
 
     @Test
