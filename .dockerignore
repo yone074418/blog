@@ -1,0 +1,14 @@
+.git
+.netlify
+.vite
+frontend/node_modules
+frontend/dist
+backend/target
+backend/*.log
+backend/*.out.log
+backend/*.err.log
+node_modules
+dist
+*.log
+.env
+.env.*
