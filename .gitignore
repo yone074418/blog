@@ -31,3 +31,6 @@ Thumbs.db
 
 # Runtime
 *.pid
+
+# Local Netlify folder
+.netlify/

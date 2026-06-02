@@ -546,7 +546,7 @@ git add backend
 git commit -m "docs: complete backend api documentation"
 ```
 
-## 14. 第 12 步：前端页面开发
+## 14. 第 12 步：前端页面开发(已完成)
 
 ### 目标
 
@@ -594,7 +594,7 @@ git commit -m "docs: complete backend api documentation"
 - 用户可以评论、点赞、收藏。
 - 管理员可以进入后台管理数据。
 
-## 15. 第 13 步：前后端联调与优化
+## 15. 第 13 步：前后端联调与优化（已完成）
 
 ### 目标
 

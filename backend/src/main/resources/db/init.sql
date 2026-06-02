@@ -581,3 +581,376 @@ SET article_count = (
       AND a.status = 1
 )
 WHERE t.id IN (6001, 6002, 6003, 6004, 6005, 6006);
+
+-- Realistic seed data for local demos. This block is idempotent and uses fixed
+-- ID ranges so the seeded content is easy to identify:
+-- users 9201-9250, articles 7301-7420, article tags 760000+, comments 780000+,
+-- likes 790000+, favorites 795000+.
+
+INSERT INTO blog_category (id, category_name, slug, description, sort_order, status)
+VALUES
+    (5006, '架构设计', 'architecture', '系统架构、技术选型和工程治理相关内容', 60, 1),
+    (5007, 'DevOps', 'devops', '部署、CI/CD、容器化和可观测性实践', 70, 1),
+    (5008, '数据结构与算法', 'algorithm', '算法题解、复杂度分析和基础数据结构', 80, 1),
+    (5009, '云原生', 'cloud-native', '微服务、Kubernetes、服务网格和云平台实践', 90, 1),
+    (5010, 'AI 工程', 'ai-engineering', 'AI 应用开发、提示词工程和模型集成', 100, 1),
+    (5011, '项目复盘', 'project-review', '真实项目开发、踩坑记录和复盘总结', 110, 1),
+    (5012, '面试经验', 'interview', '后端、前端和全栈工程师面试准备', 120, 1)
+ON DUPLICATE KEY UPDATE
+    category_name = VALUES(category_name),
+    slug = VALUES(slug),
+    description = VALUES(description),
+    sort_order = VALUES(sort_order),
+    status = VALUES(status),
+    update_time = CURRENT_TIMESTAMP;
+
+INSERT INTO blog_tag (id, tag_name, slug, description, status)
+VALUES
+    (6007, 'Redis', 'redis', 'Redis 缓存、分布式锁和性能优化', 1),
+    (6008, 'Vue 3', 'vue-3', 'Vue 3 前端工程和组件设计', 1),
+    (6009, 'TypeScript', 'typescript', 'TypeScript 类型系统和工程实践', 1),
+    (6010, 'Docker', 'docker', 'Docker 镜像、容器和部署实践', 1),
+    (6011, 'Kubernetes', 'kubernetes', 'Kubernetes 编排和云原生实践', 1),
+    (6012, '微服务', 'microservices', '微服务拆分、网关和服务治理', 1),
+    (6013, 'DDD', 'ddd', '领域驱动设计和复杂业务建模', 1),
+    (6014, '性能优化', 'performance', '接口、数据库和前端性能优化', 1),
+    (6015, '代码质量', 'code-quality', '测试、重构、规范和工程质量', 1),
+    (6016, 'REST API', 'rest-api', 'RESTful API 设计和接口联调', 1),
+    (6017, 'OpenAPI', 'openapi', '接口文档、Swagger 和契约管理', 1),
+    (6018, 'GitHub Actions', 'github-actions', '自动化测试和持续集成工作流', 1),
+    (6019, 'Linux', 'linux', 'Linux 命令、服务器和排障技巧', 1),
+    (6020, 'Nginx', 'nginx', 'Nginx 反向代理、静态资源和网关配置', 1),
+    (6021, '消息队列', 'message-queue', '异步任务、削峰填谷和事件驱动', 1),
+    (6022, '单元测试', 'unit-testing', 'JUnit、MockMvc 和测试设计', 1)
+ON DUPLICATE KEY UPDATE
+    tag_name = VALUES(tag_name),
+    slug = VALUES(slug),
+    description = VALUES(description),
+    status = VALUES(status),
+    update_time = CURRENT_TIMESTAMP;
+
+DROP PROCEDURE IF EXISTS seed_realistic_blog_data;
+DELIMITER $$
+CREATE PROCEDURE seed_realistic_blog_data()
+BEGIN
+    DECLARE i INT DEFAULT 1;
+    DECLARE j INT DEFAULT 1;
+    DECLARE article_status TINYINT DEFAULT 1;
+    DECLARE article_id BIGINT DEFAULT 0;
+    DECLARE publish_at DATETIME DEFAULT NULL;
+
+    WHILE i <= 50 DO
+        INSERT INTO sys_user (
+            id, username, password, nickname, email, phone, avatar, bio,
+            status, last_login_time, create_time, update_time, is_deleted
+        )
+        VALUES (
+            9200 + i,
+            CONCAT('dev', LPAD(i, 2, '0')),
+            '$2a$10$KLvCjJ.9/iALkNS3sG48PO1qGmSLZHw.cHPLoaCuq5p2nvI4o1KYy',
+            CASE MOD(i, 10)
+                WHEN 0 THEN CONCAT('全栈工程师', i)
+                WHEN 1 THEN CONCAT('后端开发者', i)
+                WHEN 2 THEN CONCAT('前端开发者', i)
+                WHEN 3 THEN CONCAT('架构笔记', i)
+                WHEN 4 THEN CONCAT('云原生实践者', i)
+                WHEN 5 THEN CONCAT('数据库观察员', i)
+                WHEN 6 THEN CONCAT('测试工程师', i)
+                WHEN 7 THEN CONCAT('算法学习者', i)
+                WHEN 8 THEN CONCAT('AI 应用开发者', i)
+                ELSE CONCAT('技术写作者', i)
+            END,
+            CONCAT('dev', LPAD(i, 2, '0'), '@example.com'),
+            CONCAT('1390000', LPAD(i, 4, '0')),
+            CONCAT('https://api.dicebear.com/7.x/initials/svg?seed=dev', LPAD(i, 2, '0')),
+            CASE MOD(i, 8)
+                WHEN 0 THEN '长期记录后端服务、数据库和接口设计中的真实经验。'
+                WHEN 1 THEN '喜欢把复杂问题拆成清晰的小模块，也喜欢写复盘。'
+                WHEN 2 THEN '关注前端工程化、组件体验和可维护性。'
+                WHEN 3 THEN '常写 Spring Boot、MyBatis Plus 和安全认证相关内容。'
+                WHEN 4 THEN '在云原生、CI/CD 和容器化部署里持续踩坑。'
+                WHEN 5 THEN '偏爱性能优化、SQL 分析和系统稳定性建设。'
+                WHEN 6 THEN '习惯用测试和文档把项目质量往前推一点。'
+                ELSE '持续学习 Java、Vue、AI 工程和产品化落地。'
+            END,
+            CASE WHEN MOD(i, 25) = 0 THEN 0 ELSE 1 END,
+            DATE_SUB('2026-06-02 20:00:00', INTERVAL (i * 3) HOUR),
+            DATE_SUB('2026-04-01 09:00:00', INTERVAL i HOUR),
+            DATE_SUB('2026-06-02 20:00:00', INTERVAL i HOUR),
+            0
+        )
+        ON DUPLICATE KEY UPDATE
+            password = VALUES(password),
+            nickname = VALUES(nickname),
+            email = VALUES(email),
+            phone = VALUES(phone),
+            avatar = VALUES(avatar),
+            bio = VALUES(bio),
+            status = VALUES(status),
+            last_login_time = VALUES(last_login_time),
+            is_deleted = VALUES(is_deleted),
+            update_time = VALUES(update_time);
+
+        INSERT INTO sys_user_role (id, user_id, role_id)
+        VALUES (9300 + i, 9200 + i, 1001)
+        ON DUPLICATE KEY UPDATE
+            role_id = VALUES(role_id),
+            is_deleted = 0,
+            update_time = CURRENT_TIMESTAMP;
+
+        SET i = i + 1;
+    END WHILE;
+
+    SET i = 1;
+    WHILE i <= 120 DO
+        SET article_id = 7300 + i;
+        SET article_status = CASE
+            WHEN MOD(i, 28) = 0 THEN 2
+            WHEN MOD(i, 15) = 0 THEN 0
+            ELSE 1
+        END;
+        SET publish_at = CASE
+            WHEN article_status = 1 THEN DATE_SUB('2026-06-02 10:00:00', INTERVAL (i * 6) HOUR)
+            ELSE NULL
+        END;
+
+        INSERT INTO blog_article (
+            id, author_id, category_id, title, summary, content, cover_image,
+            status, is_top, comment_status, view_count, like_count, favorite_count,
+            comment_count, publish_time, create_time, update_time, is_deleted
+        )
+        VALUES (
+            article_id,
+            9201 + MOD(i - 1, 50),
+            5001 + MOD(i - 1, 12),
+            CASE MOD(i, 20)
+                WHEN 0 THEN CONCAT('Spring Boot 项目启动慢的排查清单：第 ', i, ' 次真实记录')
+                WHEN 1 THEN CONCAT('从接口返回值开始整理一个可维护的博客后端：案例 ', i)
+                WHEN 2 THEN CONCAT('Vue 3 写后台表格时最容易忽略的状态设计：实践 ', i)
+                WHEN 3 THEN CONCAT('MySQL 分页、索引和排序的几个细节：复盘 ', i)
+                WHEN 4 THEN CONCAT('JWT 登录失效以后，前后端应该怎样配合：笔记 ', i)
+                WHEN 5 THEN CONCAT('一次评论模块联调带来的数据一致性思考：记录 ', i)
+                WHEN 6 THEN CONCAT('用 MyBatis Plus 写 CRUD，哪些地方不能偷懒：第 ', i, ' 篇')
+                WHEN 7 THEN CONCAT('技术博客首页如何组织分类、标签和热门文章：方案 ', i)
+                WHEN 8 THEN CONCAT('从 0 到可上线：一个后端 MVP 的拆解方法 ', i)
+                WHEN 9 THEN CONCAT('Redis 缓存预留设计：现在不用，也要留好边界 ', i)
+                WHEN 10 THEN CONCAT('Docker 部署 Spring Boot 服务的本地演练 ', i)
+                WHEN 11 THEN CONCAT('Nginx 代理前后端分离项目时的常见坑 ', i)
+                WHEN 12 THEN CONCAT('权限控制不是菜单隐藏：接口鉴权实践 ', i)
+                WHEN 13 THEN CONCAT('写文章页面的草稿、预览和发布流程设计 ', i)
+                WHEN 14 THEN CONCAT('后台管理列表筛选条件应该怎样设计 ', i)
+                WHEN 15 THEN CONCAT('测试数据为什么要像真实用户一样有节奏 ', i)
+                WHEN 16 THEN CONCAT('一次 SQL 统计字段不一致的修复过程 ', i)
+                WHEN 17 THEN CONCAT('OpenAPI 文档如何帮助前后端少吵架 ', i)
+                WHEN 18 THEN CONCAT('GitHub Actions 跑 Maven 测试的最小配置 ', i)
+                ELSE CONCAT('技术项目复盘：把可用性放在炫技前面 ', i)
+            END,
+            CASE MOD(i, 10)
+                WHEN 0 THEN '围绕真实项目开发中的配置、联调、权限和数据一致性问题，整理一套可以直接复用的排查思路。'
+                WHEN 1 THEN '这篇文章从一个具体模块切入，记录需求拆解、代码实现、测试验证和上线前检查。'
+                WHEN 2 THEN '适合正在做 Spring Boot + Vue 前后端分离项目的同学，用来对照自己的实现细节。'
+                WHEN 3 THEN '文章包含一些容易被忽略的小问题，比如状态值、分页排序、接口错误码和后台筛选。'
+                WHEN 4 THEN '不是纯理论，而是把项目中实际遇到的问题整理成可操作的清单。'
+                WHEN 5 THEN '重点讨论数据表、服务层和页面状态之间如何保持一致，避免后期维护成本暴涨。'
+                WHEN 6 THEN '从代码结构、数据库脚本和接口文档三个角度，复盘一次功能落地过程。'
+                WHEN 7 THEN '用博客系统里的常见业务对象，解释如何做更清晰的工程边界。'
+                WHEN 8 THEN '读完可以直接拿去检查自己的项目，尤其适合 MVP 阶段联调前使用。'
+                ELSE '这是一篇偏实践的技术笔记，关注稳定、清晰、可维护，而不是堆砌复杂方案。'
+            END,
+            CONCAT(
+                '# ', CASE MOD(i, 6)
+                    WHEN 0 THEN '问题背景'
+                    WHEN 1 THEN '实现思路'
+                    WHEN 2 THEN '联调过程'
+                    WHEN 3 THEN '排查记录'
+                    WHEN 4 THEN '工程复盘'
+                    ELSE '方案整理'
+                END, '\n\n',
+                '这篇文章来自本地种子数据，用来模拟真实技术博客里的长内容。它包含背景、方案、实现细节和复盘，方便测试文章详情、Markdown 渲染、后台管理和搜索筛选。\n\n',
+                '## 背景\n\n',
+                '在一个多用户技术博客系统里，空数据页面很难验证交互是否自然。真实感数据应该覆盖不同作者、分类、标签、状态、评论、点赞和收藏。\n\n',
+                '## 关键点\n\n',
+                '- 保持文章发布时间有先后顺序\n',
+                '- 不同文章拥有不同的分类和标签\n',
+                '- 草稿、已发布、下架文章都要出现\n',
+                '- 评论和互动数量要与真实记录一致\n',
+                '- 后台表格要能看到足够多的筛选样本\n\n',
+                '## 实践建议\n\n',
+                '先保证核心数据稳定，再补充更多视觉和统计数据。对于 MVP 项目来说，真实感来自业务关系完整，而不是单纯堆数量。\n\n',
+                '## 小结\n\n',
+                '第 ', i, ' 篇文章用于验证列表、详情、权限和后台管理流程。'
+            ),
+            CONCAT('https://picsum.photos/seed/blog-', article_id, '/960/420'),
+            article_status,
+            CASE WHEN MOD(i, 37) = 0 THEN 1 ELSE 0 END,
+            CASE WHEN MOD(i, 19) = 0 THEN 0 ELSE 1 END,
+            CASE WHEN article_status = 1 THEN 80 + MOD(i * 73, 2200) ELSE 0 END,
+            0,
+            0,
+            0,
+            publish_at,
+            DATE_SUB(COALESCE(publish_at, '2026-06-02 10:00:00'), INTERVAL 2 HOUR),
+            DATE_SUB('2026-06-02 18:00:00', INTERVAL i HOUR),
+            0
+        )
+        ON DUPLICATE KEY UPDATE
+            author_id = VALUES(author_id),
+            category_id = VALUES(category_id),
+            title = VALUES(title),
+            summary = VALUES(summary),
+            content = VALUES(content),
+            cover_image = VALUES(cover_image),
+            status = VALUES(status),
+            is_top = VALUES(is_top),
+            comment_status = VALUES(comment_status),
+            view_count = VALUES(view_count),
+            publish_time = VALUES(publish_time),
+            create_time = VALUES(create_time),
+            update_time = VALUES(update_time),
+            is_deleted = VALUES(is_deleted);
+
+        INSERT INTO blog_article_tag (id, article_id, tag_id)
+        VALUES
+            (760000 + i * 10 + 1, article_id, 6001 + MOD(i, 22)),
+            (760000 + i * 10 + 2, article_id, 6001 + MOD(i + 5, 22)),
+            (760000 + i * 10 + 3, article_id, 6001 + MOD(i + 11, 22))
+        ON DUPLICATE KEY UPDATE
+            article_id = VALUES(article_id),
+            tag_id = VALUES(tag_id),
+            is_deleted = 0,
+            update_time = CURRENT_TIMESTAMP;
+
+        IF article_status = 1 THEN
+            SET j = 1;
+            WHILE j <= 4 DO
+                INSERT INTO blog_comment (
+                    id, article_id, user_id, parent_id, root_id, content, status,
+                    create_time, update_time, is_deleted
+                )
+                VALUES (
+                    780000 + i * 10 + j,
+                    article_id,
+                    9201 + MOD(i + j * 2, 50),
+                    0,
+                    0,
+                    CASE MOD(i + j, 8)
+                        WHEN 0 THEN '这篇写得很像真实项目里的复盘，尤其是数据一致性那部分很有用。'
+                        WHEN 1 THEN '收藏了，后面做后台管理筛选的时候可以照着检查一遍。'
+                        WHEN 2 THEN '接口状态和页面提示这里讲得清楚，联调时确实经常踩坑。'
+                        WHEN 3 THEN '希望后面可以再补一篇关于测试用例设计的详细文章。'
+                        WHEN 4 THEN '这个思路适合 MVP 阶段，先跑通业务闭环，再慢慢优化。'
+                        WHEN 5 THEN '分类和标签的关系解释得不错，新手看起来不会太绕。'
+                        WHEN 6 THEN '我之前也遇到过类似问题，最后也是靠日志和数据回填定位的。'
+                        ELSE '文章内容不空泛，有背景、有步骤，也有结论，读起来比较顺。'
+                    END,
+                    CASE WHEN MOD(i + j, 31) = 0 THEN 0 ELSE 1 END,
+                    DATE_ADD(publish_at, INTERVAL (j * 18) MINUTE),
+                    DATE_ADD(publish_at, INTERVAL (j * 18) MINUTE),
+                    0
+                )
+                ON DUPLICATE KEY UPDATE
+                    article_id = VALUES(article_id),
+                    user_id = VALUES(user_id),
+                    parent_id = VALUES(parent_id),
+                    root_id = VALUES(root_id),
+                    content = VALUES(content),
+                    status = VALUES(status),
+                    create_time = VALUES(create_time),
+                    update_time = VALUES(update_time),
+                    is_deleted = VALUES(is_deleted);
+
+                SET j = j + 1;
+            END WHILE;
+
+            SET j = 1;
+            WHILE j <= 8 DO
+                INSERT INTO blog_article_like (
+                    id, article_id, user_id, status, create_time, update_time, is_deleted
+                )
+                VALUES (
+                    790000 + i * 10 + j,
+                    article_id,
+                    9201 + MOD(i + j * 3, 50),
+                    1,
+                    DATE_ADD(publish_at, INTERVAL (j * 11) MINUTE),
+                    DATE_ADD(publish_at, INTERVAL (j * 11) MINUTE),
+                    0
+                )
+                ON DUPLICATE KEY UPDATE
+                    status = VALUES(status),
+                    update_time = VALUES(update_time),
+                    delete_time = NULL,
+                    is_deleted = VALUES(is_deleted);
+
+                SET j = j + 1;
+            END WHILE;
+
+            SET j = 1;
+            WHILE j <= 4 DO
+                INSERT INTO blog_article_favorite (
+                    id, article_id, user_id, status, create_time, update_time, is_deleted
+                )
+                VALUES (
+                    795000 + i * 10 + j,
+                    article_id,
+                    9201 + MOD(i + j * 7, 50),
+                    1,
+                    DATE_ADD(publish_at, INTERVAL (j * 23) MINUTE),
+                    DATE_ADD(publish_at, INTERVAL (j * 23) MINUTE),
+                    0
+                )
+                ON DUPLICATE KEY UPDATE
+                    status = VALUES(status),
+                    update_time = VALUES(update_time),
+                    delete_time = NULL,
+                    is_deleted = VALUES(is_deleted);
+
+                SET j = j + 1;
+            END WHILE;
+        END IF;
+
+        SET i = i + 1;
+    END WHILE;
+END$$
+DELIMITER ;
+
+CALL seed_realistic_blog_data();
+DROP PROCEDURE seed_realistic_blog_data;
+
+UPDATE blog_article a
+SET
+    comment_count = (
+        SELECT COUNT(*)
+        FROM blog_comment c
+        WHERE c.article_id = a.id
+          AND c.status = 1
+          AND c.is_deleted = 0
+    ),
+    like_count = (
+        SELECT COUNT(*)
+        FROM blog_article_like l
+        WHERE l.article_id = a.id
+          AND l.status = 1
+          AND l.is_deleted = 0
+    ),
+    favorite_count = (
+        SELECT COUNT(*)
+        FROM blog_article_favorite f
+        WHERE f.article_id = a.id
+          AND f.status = 1
+          AND f.is_deleted = 0
+    )
+WHERE a.id BETWEEN 7001 AND 7420
+  AND a.is_deleted = 0;
+
+UPDATE blog_tag t
+SET article_count = (
+    SELECT COUNT(*)
+    FROM blog_article_tag at
+    INNER JOIN blog_article a ON a.id = at.article_id
+    WHERE at.tag_id = t.id
+      AND at.is_deleted = 0
+      AND a.is_deleted = 0
+      AND a.status = 1
+)
+WHERE t.id BETWEEN 6001 AND 6022;

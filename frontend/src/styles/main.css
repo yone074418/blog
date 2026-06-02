@@ -1054,6 +1054,99 @@ a {
   background: var(--paper);
 }
 
+.profile-page {
+  color: #e7f4ee;
+}
+
+.profile-menu,
+.profile-card {
+  border-color: rgba(121, 255, 185, 0.14);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(12, 40, 31, 0.9), rgba(7, 22, 18, 0.94)),
+    rgba(8, 28, 22, 0.88);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.profile-menu {
+  gap: 8px;
+}
+
+.profile-menu a {
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: rgba(231, 244, 238, 0.66);
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.profile-menu a:hover,
+.profile-menu a.router-link-active {
+  border-color: rgba(77, 255, 157, 0.34);
+  background: rgba(77, 255, 157, 0.08);
+  color: #4dff9d;
+}
+
+.profile-card {
+  padding: clamp(24px, 4vw, 38px);
+}
+
+.profile-card h1 {
+  color: #f4fff9;
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-weight: 500;
+}
+
+.profile-card .el-form {
+  margin-top: 22px;
+}
+
+.profile-card .el-form-item__label {
+  color: rgba(232, 246, 239, 0.78);
+  font-weight: 800;
+}
+
+.profile-card .el-input__wrapper {
+  min-height: 46px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 0 0 1px rgba(121, 255, 185, 0.13) inset;
+}
+
+.profile-card .el-input__wrapper.is-focus {
+  box-shadow:
+    0 0 0 1px rgba(77, 255, 157, 0.7) inset,
+    0 0 24px rgba(77, 255, 157, 0.12);
+}
+
+.profile-card .el-input__inner {
+  color: #f0fff8;
+}
+
+.profile-card .el-input__inner::placeholder {
+  color: rgba(219, 236, 228, 0.38);
+}
+
+.profile-card .el-button--primary {
+  border: 0;
+  border-radius: 999px;
+  background: #2cff98;
+  color: #04100b;
+  font-weight: 900;
+  box-shadow: 0 14px 34px rgba(44, 255, 152, 0.18);
+}
+
+.profile-card .el-button--primary:hover,
+.profile-card .el-button--primary:focus {
+  background: #63ffb4;
+  color: #04100b;
+}
+
 .admin-shell {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
